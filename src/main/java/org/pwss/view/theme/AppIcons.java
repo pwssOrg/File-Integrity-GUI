@@ -490,8 +490,26 @@ public final class AppIcons {
          * The tile inside the 1024px source image (the rest is a soft vignette).
          */
         private static final double CROP_INSET = 64 / 1024.0;
+        /**
+         * How far inside the outline the image is clipped, as a fraction of the
+         * icon size. Hides both the jagged clip edge and the vignette's glow.
+         */
+        private static final double IMAGE_PAD = 0.04;
         private final int size;
         private final Map<Integer, Image> scaled = new HashMap<>();
+        private Color tileColor;
+
+        /**
+         * Samples the flat blue of the tile from an empty area of the logo.
+         */
+        private Color tileColor(BufferedImage tile) {
+            if (tileColor == null) {
+                int px = Math.min(tile.getWidth() - 1, (int) (tile.getWidth() * 0.06));
+                int py = tile.getHeight() / 2;
+                tileColor = new Color(tile.getRGB(px, py) | 0xFF000000);
+            }
+            return tileColor;
+        }
 
         private LogoIcon(int size) {
             this.size = size;
@@ -520,8 +538,16 @@ public final class AppIcons {
                 int target = Math.max(1, (int) Math.ceil(size * g2.getTransform().getScaleX()));
                 Image image = scaled.computeIfAbsent(target, key -> downscale(cropped, key));
                 g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                // Clipping is never antialiased in Java2D, so the rounded outline is
+                // drawn as an antialiased fill in the tile's own colour, and the
+                // image is clipped slightly inside it where the jagged clip edge
+                // lands on blue-on-blue and is invisible.
                 double arc = size * 0.42;
-                g2.clip(new RoundRectangle2D.Double(0, 0, size, size, arc, arc));
+                g2.setColor(tileColor(cropped));
+                g2.fill(new RoundRectangle2D.Double(0, 0, size, size, arc, arc));
+                double pad = size * IMAGE_PAD;
+                double innerArc = Math.max(0, arc - 2 * pad);
+                g2.clip(new RoundRectangle2D.Double(pad, pad, size - 2 * pad, size - 2 * pad, innerArc, innerArc));
                 g2.drawImage(image, 0, 0, size, size, null);
             } finally {
                 g2.dispose();
