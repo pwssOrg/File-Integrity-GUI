@@ -30,6 +30,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.UIManager;
 import org.pwss.model.entity.Checksum;
+import org.pwss.model.entity.Diff;
 import org.pwss.model.entity.File;
 import org.pwss.model.entity.Scan;
 import org.pwss.model.entity.ScanSummary;
@@ -46,22 +47,36 @@ import com.formdev.flatlaf.FlatClientProperties;
  * top, size and dates as tiles, the scan notes and the three checksums, each
  * with its own colour and a copy button.
  * <p>
- * Replaces the plain text report in the scan summary panes. Install it with
- * {@link #installIn(JScrollPane)} and update it with {@link #show(ScanSummary)}
- * and {@link #clear()}.
+ * A diff is shown the same way, comparing the baseline with the failed scan.
+ * <p>
+ * Replaces the plain text report in the scan summary and diff panes. Install it
+ * with {@link #installIn(JScrollPane)} and update it with
+ * {@link #show(ScanSummary)}, {@link #show(Diff)} and {@link #clear()}.
  */
 public final class ScanSummaryView extends JPanel implements Scrollable {
 
     private static final int GAP = 12;
     private static final String DATE_PATTERN = "yyyy-MM-dd HH:mm:ss";
 
+    private final String emptyText;
     private ScanSummary summary;
+    private Diff diff;
     private int laidOutWidth = -1;
 
     /**
-     * Creates an empty view.
+     * Creates an empty view for scan summaries.
      */
     public ScanSummaryView() {
+        this("Select a scan to see its details");
+    }
+
+    /**
+     * Creates an empty view.
+     *
+     * @param emptyText the hint shown while nothing is selected
+     */
+    public ScanSummaryView(String emptyText) {
+        this.emptyText = emptyText;
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
         rebuild();
@@ -85,6 +100,18 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
      */
     public void show(ScanSummary summary) {
         this.summary = summary;
+        this.diff = null;
+        rebuild();
+    }
+
+    /**
+     * Shows a diff: the failed scan of a file compared with its baseline.
+     *
+     * @param diff the diff to show, or null to show the empty state
+     */
+    public void show(Diff diff) {
+        this.diff = diff;
+        this.summary = null;
         rebuild();
     }
 
@@ -92,7 +119,7 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
      * Clears the view back to its empty state.
      */
     public void clear() {
-        show(null);
+        show((ScanSummary) null);
     }
 
     @Override
@@ -131,7 +158,12 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
     private void rebuild() {
         removeAll();
         setBackground(Palette.background());
-        if (summary == null) {
+        if (diff != null) {
+            addCard(diffHeader());
+            addCard(diffStats());
+            addCard(diffNotes());
+            addCard(diffChecksums());
+        } else if (summary == null) {
             add(emptyState());
         } else {
             addCard(header());
@@ -156,7 +188,7 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
     // ---- Sections ----
 
     private JComponent emptyState() {
-        JLabel label = new JLabel("Select a scan to see its details",
+        JLabel label = new JLabel(emptyText,
                 AppIcons.of(Glyph.FILE, 28, Palette.muted()), SwingConstants.CENTER);
         label.setVerticalTextPosition(SwingConstants.BOTTOM);
         label.setHorizontalTextPosition(SwingConstants.CENTER);
@@ -236,6 +268,10 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
     }
 
     private JComponent statTile(Glyph glyph, Color color, String caption, String value) {
+        return statTile(glyph, color, caption, value, false);
+    }
+
+    private JComponent statTile(Glyph glyph, Color color, String caption, String value, boolean changed) {
         Card tile = new Card(new BorderLayout(10, 0));
         tile.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         JLabel icon = new JLabel(AppIcons.tile(glyph, color, 32));
@@ -248,6 +284,9 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
         JLabel valueLabel = new JLabel(value);
         valueLabel.setFont(UiStyle.font("semibold.font"));
         valueLabel.setToolTipText(value);
+        if (changed) {
+            valueLabel.setForeground(AppLookAndFeel.errorColor());
+        }
 
         JPanel text = new JPanel(new GridLayout(2, 1, 0, 2));
         text.setOpaque(false);
@@ -289,13 +328,17 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
     }
 
     private JComponent hashRow(String algorithm, Color color, String hash) {
+        return hashRow(algorithm, algorithm, color, hash);
+    }
+
+    private JComponent hashRow(String badgeText, String algorithm, Color color, String hash) {
         boolean present = hash != null && !hash.isBlank();
         Card card = new Card(new BorderLayout(10, 0), () -> Palette.mix(color, Palette.surface(), 0.08), null)
                 .arc(10).strip(() -> color).fixedHeight();
         card.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 6));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        Pill badge = new Pill(algorithm, color, null);
+        Pill badge = new Pill(badgeText, color, null);
         badge.setPreferredSize(new Dimension(Math.max(badge.getPreferredSize().width, 82),
                 badge.getPreferredSize().height));
         JPanel badgeHolder = row(FlowLayout.LEADING, 0);
@@ -325,6 +368,160 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
             card.add(copyHolder, BorderLayout.LINE_END);
         }
         return card;
+    }
+
+    // ---- Diff sections ----
+
+    private JComponent diffHeader() {
+        File file = diffFile();
+        Color error = AppLookAndFeel.errorColor();
+
+        Card card = Card.gradient(new BorderLayout(14, 0), AppLookAndFeel::errorColor, Palette::accent)
+                .fixedHeight();
+        card.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+
+        JLabel tile = new JLabel(AppIcons.tile(Glyph.WARNING, AppLookAndFeel::errorColor, 44));
+        tile.setVerticalAlignment(SwingConstants.TOP);
+        card.add(tile, BorderLayout.LINE_START);
+
+        String name = file != null ? orElse(file.basename(), file.path()) : null;
+        JLabel title = new JLabel(orElse(name, "Unknown file"));
+        title.setFont(UiStyle.font("h3.font"));
+        title.setToolTipText(file != null ? file.path() : null);
+
+        JLabel path = new JLabel(file != null ? orElse(file.directory(), file.path()) : "");
+        path.setForeground(Palette.muted());
+        path.setToolTipText(file != null ? file.path() : null);
+
+        JPanel pills = row(FlowLayout.LEADING, 0);
+        pills.add(new Pill("Integrity failure", error, AppIcons.of(Glyph.WARNING, 13, error)));
+        int changed = changedChecksums();
+        if (changed > 0) {
+            pills.add(Box.createHorizontalStrut(6));
+            pills.add(new Pill(changed + (changed == 1 ? " checksum changed" : " checksums changed"),
+                    AppLookAndFeel.warnColor(), null));
+        }
+
+        JPanel text = new JPanel();
+        text.setOpaque(false);
+        text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
+        for (JComponent c : new JComponent[] { title, path, pills }) {
+            c.setAlignmentX(Component.LEFT_ALIGNMENT);
+        }
+        text.add(title);
+        text.add(Box.createVerticalStrut(2));
+        text.add(path);
+        text.add(Box.createVerticalStrut(10));
+        text.add(pills);
+        card.add(text, BorderLayout.CENTER);
+        return card;
+    }
+
+    private JComponent diffStats() {
+        File before = diff.baseline() != null ? diff.baseline().file() : null;
+        File after = diff.integrityFail() != null ? diff.integrityFail().file() : null;
+        Date detected = diff.time() != null ? diff.time().created() : null;
+
+        JPanel grid = new JPanel(new GridLayout(1, 3, GAP, 0)) {
+            @Override
+            public Dimension getMaximumSize() {
+                return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+            }
+        };
+        grid.setOpaque(false);
+
+        String sizeAfter = after != null ? humanSize(after.size()) : "-";
+        boolean sizeChanged = before != null && after != null && before.size() != after.size();
+        JComponent size = statTile(Glyph.LIST, Palette.hue(0), "Size",
+                sizeChanged ? humanSize(before.size()) + " → " + sizeAfter : sizeAfter, sizeChanged);
+        if (sizeChanged) {
+            size.setToolTipText(String.format("%,d → %,d bytes", before.size(), after.size()));
+        }
+        grid.add(size);
+
+        String mtimeBefore = formatDate(before != null ? before.mtime() : null);
+        String mtimeAfter = formatDate(after != null ? after.mtime() : null);
+        boolean mtimeChanged = before != null && after != null && !mtimeBefore.equals(mtimeAfter);
+        JComponent mtime = statTile(Glyph.CLOCK, Palette.hue(1), "Last modified", mtimeAfter, mtimeChanged);
+        if (mtimeChanged) {
+            mtime.setToolTipText("Baseline: " + mtimeBefore);
+        }
+        grid.add(mtime);
+
+        grid.add(statTile(Glyph.SCAN, Palette.hue(2), "Detected", formatDate(detected)));
+        return grid;
+    }
+
+    private JComponent diffNotes() {
+        Scan scan = diff.integrityFail() != null ? diff.integrityFail().scan() : null;
+        String notes = scan != null && scan.notes() != null ? scan.notes().notes() : null;
+        Card card = section("Notes", Glyph.INFO, Palette.hue(1));
+        card.add(wrappingText(orElse(notes, "No notes"), null, notes == null ? Palette.muted() : null));
+        return card;
+    }
+
+    private JComponent diffChecksums() {
+        Checksum before = diff.baseline() != null ? diff.baseline().checksum() : null;
+        Checksum after = diff.integrityFail() != null ? diff.integrityFail().checksum() : null;
+        Card card = section("Checksums", Glyph.CHECK, AppLookAndFeel.okColor());
+        addHashComparison(card, "SHA-256", Palette.hue(0),
+                before != null ? before.checksumSha256() : null, after != null ? after.checksumSha256() : null);
+        card.add(Box.createVerticalStrut(14));
+        addHashComparison(card, "SHA-3", Palette.hue(3),
+                before != null ? before.checksumSha3() : null, after != null ? after.checksumSha3() : null);
+        card.add(Box.createVerticalStrut(14));
+        addHashComparison(card, "BLAKE2b", Palette.hue(2),
+                before != null ? before.checksumBlake2b() : null, after != null ? after.checksumBlake2b() : null);
+        return card;
+    }
+
+    /**
+     * Adds one algorithm's baseline and current checksum, marked as changed or
+     * matching.
+     */
+    private void addHashComparison(Card card, String algorithm, Color color, String before, String after) {
+        boolean changed = hashChanged(before, after);
+        Color state = changed ? AppLookAndFeel.errorColor() : AppLookAndFeel.okColor();
+
+        JPanel heading = row(FlowLayout.LEADING, 0);
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        heading.add(new Pill(algorithm, color, null));
+        heading.add(Box.createHorizontalStrut(6));
+        heading.add(new Pill(changed ? "Changed" : "Match", state,
+                AppIcons.of(changed ? Glyph.WARNING : Glyph.CHECK, 13, state)));
+        heading.setMaximumSize(new Dimension(Integer.MAX_VALUE, heading.getPreferredSize().height));
+        card.add(heading);
+        card.add(Box.createVerticalStrut(6));
+        card.add(hashRow("Baseline", algorithm, Palette.muted(), before));
+        card.add(Box.createVerticalStrut(6));
+        card.add(hashRow("Current", algorithm, state, after));
+    }
+
+    private int changedChecksums() {
+        Checksum b = diff.baseline() != null ? diff.baseline().checksum() : null;
+        Checksum a = diff.integrityFail() != null ? diff.integrityFail().checksum() : null;
+        int count = 0;
+        if (hashChanged(b != null ? b.checksumSha256() : null, a != null ? a.checksumSha256() : null)) {
+            count++;
+        }
+        if (hashChanged(b != null ? b.checksumSha3() : null, a != null ? a.checksumSha3() : null)) {
+            count++;
+        }
+        if (hashChanged(b != null ? b.checksumBlake2b() : null, a != null ? a.checksumBlake2b() : null)) {
+            count++;
+        }
+        return count;
+    }
+
+    private static boolean hashChanged(String before, String after) {
+        return !orElse(before, "").equalsIgnoreCase(orElse(after, ""));
+    }
+
+    private File diffFile() {
+        if (diff.integrityFail() != null && diff.integrityFail().file() != null) {
+            return diff.integrityFail().file();
+        }
+        return diff.baseline() != null ? diff.baseline().file() : null;
     }
 
     // ---- Building blocks ----

@@ -71,7 +71,6 @@ import org.pwss.util.LiveFeedUtil;
 import org.pwss.util.MonitoredDirectoryUtil;
 import org.pwss.util.MonitoredDirectoryUtil.DirNotificationStatus;
 import org.pwss.util.OSUtil;
-import org.pwss.util.ReportUtil;
 import org.pwss.util.ScanUtil;
 import org.pwss.util.StringConstants;
 import org.pwss.view.popup_menu.MonitoredDirectoryPopupFactory;
@@ -412,9 +411,9 @@ public final class HomeController extends BaseController<HomeScreen> {
                 DiffTableModel model = (DiffTableModel) screen.getDiffTable().getModel();
                 Optional<Diff> diff = model.getDiffAt(modelRow);
 
-                diff.ifPresent(d -> screen.getDiffDetails().setText(ReportUtil.formatDiff(d)));
+                diff.ifPresent(d -> screen.getDiffDetails().show(d));
             } else {
-                screen.getDiffDetails().setText("");
+                screen.getDiffDetails().clear();
             }
         });
         screen.getClearFeedButton().addActionListener(e -> clearLiveFeed());

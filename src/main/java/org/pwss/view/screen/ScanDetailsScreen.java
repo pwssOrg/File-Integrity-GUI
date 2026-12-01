@@ -51,6 +51,10 @@ public class ScanDetailsScreen extends BaseScreen {
      */
     private final ScanSummaryView scanSummaryView = new ScanSummaryView();
     /**
+     * Card view replacing the designer's diff text pane.
+     */
+    private final ScanSummaryView diffView = new ScanSummaryView("Select a diff to see its details");
+    /**
      * Text pane to show details of the differences (diffs) between scans.
      */
     private JTextPane diffDetails;
@@ -79,6 +83,8 @@ public class ScanDetailsScreen extends BaseScreen {
         UiStyle.polish(rootPanel);
         UiStyle.find(rootPanel, JScrollPane.class, s -> s.getViewport().getView() == scanSummaryDetails)
                 .ifPresent(scanSummaryView::installIn);
+        UiStyle.find(rootPanel, JScrollPane.class, s -> s.getViewport().getView() == diffDetails)
+                .ifPresent(diffView::installIn);
 
         // The back button moves from its full-width row at the bottom to the header
         rootPanel.remove(backButton.getParent());
@@ -141,13 +147,13 @@ public class ScanDetailsScreen extends BaseScreen {
     }
 
     /**
-     * Returns the text pane used to display details of differences (diffs) between
+     * Returns the view used to display details of differences (diffs) between
      * scans.
      *
-     * @return The JTextPane instance showing diff details
+     * @return the diff view
      */
-    public JTextPane getDiffDetails() {
-        return diffDetails;
+    public ScanSummaryView getDiffDetails() {
+        return diffView;
     }
 
     /**

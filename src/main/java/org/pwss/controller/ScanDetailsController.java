@@ -16,7 +16,6 @@ import org.pwss.service.FileService;
 import org.pwss.service.ScanService;
 import org.pwss.service.ScanSummaryService;
 import org.pwss.util.OSUtil;
-import org.pwss.util.ReportUtil;
 import org.pwss.util.StringConstants;
 import org.pwss.view.screen.ScanDetailsScreen;
 import org.pwss.view.theme.UiStyle;
@@ -126,7 +125,7 @@ public class ScanDetailsController extends BaseController<ScanDetailsScreen> imp
                 screen.getScanSummaryDetails().show(selectedSummary);
             } else {
                 screen.getScanSummaryDetails().clear();
-                screen.getDiffDetails().setText("");
+                screen.getDiffDetails().clear();
             }
         });
         // Selection listener for diff table
@@ -134,9 +133,9 @@ public class ScanDetailsController extends BaseController<ScanDetailsScreen> imp
             int selectedRow = screen.getDiffTable().getSelectedRow();
             if (selectedRow >= 0 && selectedRow < diffs.size()) {
                 Diff selectedDiff = diffs.get(selectedRow);
-                screen.getDiffDetails().setText(ReportUtil.formatDiff(selectedDiff));
+                screen.getDiffDetails().show(selectedDiff);
             } else {
-                screen.getDiffDetails().setText("");
+                screen.getDiffDetails().clear();
             }
         });
 
