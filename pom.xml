@@ -8,7 +8,7 @@
     <groupId>org.pwss</groupId>
     <artifactId>integrity_hash</artifactId>
     <packaging>jar</packaging>
-    <version>1.2.4</version>
+    <version>2.0</version>
     <description>A GUI application for file integrity checking</description>
     
     <!-- Licenses -->

@@ -142,6 +142,10 @@ public class HomeScreen extends BaseScreen {
      * Card view replacing the designer's scan summary text pane.
      */
     private final ScanSummaryView scanSummaryView = new ScanSummaryView();
+    /**
+     * Card view replacing the designer's diff text pane.
+     */
+    private final ScanSummaryView diffView = new ScanSummaryView("Select a diff to see its details");
 
     /**
      * Panel representing the settings tab of the application.
@@ -354,12 +358,12 @@ public class HomeScreen extends BaseScreen {
     }
 
     /**
-     * Returns the text pane for displaying diff details.
+     * Returns the view displaying diff details.
      *
-     * @return JTextPane showing details about differences (diffs).
+     * @return the diff view
      */
-    public JTextPane getDiffDetails() {
-        return diffDetails;
+    public ScanSummaryView getDiffDetails() {
+        return diffView;
     }
 
     /**
@@ -619,6 +623,8 @@ public class HomeScreen extends BaseScreen {
         // ---- Scan summary ----
         UiStyle.find(rootPanel, JScrollPane.class, s -> s.getViewport().getView() == scanSummaryDetails)
                 .ifPresent(scanSummaryView::installIn);
+        UiStyle.find(rootPanel, JScrollPane.class, s -> s.getViewport().getView() == diffDetails)
+                .ifPresent(diffView::installIn);
         liveFeedDiffCount.setVisible(false);
         clearFeedButton.setText("Clear log");
     }
