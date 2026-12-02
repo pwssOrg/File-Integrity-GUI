@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+import org.pwss.exception.PWSSbaseException;
 import org.pwss.exception.scan_summary.FileSearchException;
 import org.pwss.exception.scan_summary.GetMostRecentSummaryException;
 import org.pwss.exception.scan_summary.GetSummaryForFileException;
@@ -17,6 +18,15 @@ import org.pwss.model.request.scan_summary.GetSummaryForScanRequest;
 import org.pwss.service.network.Endpoint;
 import org.pwss.service.network.PwssHttpClient;
 
+/**
+ * The `ScanSummaryService` class sends requests to the backend and maps the HTTP status
+ * codes to results or exceptions.
+ * <p>
+ * When the backend answers {@code 401 Unauthorized} (the session has expired),
+ * the thrown exception is passed through
+ * {@link PWSSbaseException#withLoginRedirect(PWSSbaseException)}, which sends the
+ * user back to the login screen.
+ */
 public class ScanSummaryService {
     /**
      * An instance of the ObjectMapper used for JSON serialization and deserialization.
@@ -42,7 +52,7 @@ public class ScanSummaryService {
         return switch (response.statusCode()) {
             case 200 -> List.of(objectMapper.readValue(response.body(), ScanSummary[].class));
             case 401 ->
-                    throw new GetMostRecentSummaryException("Get most recent scan summary failed: User not authorized to perform this action.");
+                    throw PWSSbaseException.withLoginRedirect(new GetMostRecentSummaryException("Get most recent scan summary failed: User not authorized to perform this action."));
             case 404 ->
                     throw new GetMostRecentSummaryException("Get most recent scan summary failed: No scan summaries found.");
             case 500 ->
@@ -70,7 +80,7 @@ public class ScanSummaryService {
             case 400 ->
                     throw new GetSummaryForFileException("Get summaries for file failed: The provided file ID is invalid.");
             case 401 ->
-                    throw new GetSummaryForFileException("Get summaries for file failed: User not authorized to perform this action.");
+                    throw PWSSbaseException.withLoginRedirect(new GetSummaryForFileException("Get summaries for file failed: User not authorized to perform this action."));
             case 404 ->
                     throw new GetSummaryForFileException("Get summaries for file failed: No scan summaries found for the specified file.");
             case 500 ->
@@ -99,7 +109,7 @@ public class ScanSummaryService {
             case 400 ->
                     throw new FileSearchException("Search files failed: The provided search parameters are invalid.");
             case 401 ->
-                    throw new FileSearchException("Search files failed: User not authorized to perform this action.");
+                    throw PWSSbaseException.withLoginRedirect(new FileSearchException("Search files failed: User not authorized to perform this action."));
             case 404 -> List.of();
             case 500 ->
                     throw new FileSearchException("Search files failed: An error occurred on the server while attempting to search for files.");
@@ -116,7 +126,7 @@ public class ScanSummaryService {
             case 400 ->
                     throw new GetSummaryForScanException("Get summaries for scan failed: The provided scan ID is invalid.");
             case 401 ->
-                    throw new GetSummaryForScanException("Get summaries for scan failed: User not authorized to perform this action.");
+                    throw PWSSbaseException.withLoginRedirect(new GetSummaryForScanException("Get summaries for scan failed: User not authorized to perform this action."));
             case 404 ->
                     throw new GetSummaryForScanException("Get summaries for scan failed: No scan summaries found for the specified file.");
             case 500 ->

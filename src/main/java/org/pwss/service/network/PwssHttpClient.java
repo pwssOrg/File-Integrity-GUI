@@ -11,9 +11,8 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
+import org.pwss.exception.PWSSbaseException;
 import org.pwss.exception.ssl.SSLsetupErrorException;
-import org.pwss.navigation.NavigationEvents;
-import org.pwss.navigation.Screen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -95,6 +94,10 @@ public class PwssHttpClient {
 
     /**
      * Clears the current session, removing any stored session cookies or headers.
+     * <p>
+     * Called by {@link PWSSbaseException#redirectToLogin()} when the backend
+     * reports that the session has expired, so the next login starts a new
+     * session instead of reusing the expired cookie.
      */
     public void clearSession() {
         this.session = null;
@@ -185,9 +188,8 @@ public class PwssHttpClient {
                         return CompletableFuture.failedFuture(e);
                     } catch (Exception e) {
                         if (response.statusCode() == 401) {
-                            // If we get a 401 Unauthorized, log the user out
-                            NavigationEvents.navigateTo(Screen.LOGIN);
-                            this.clearSession();
+                            // The session has expired: clear it and send the user back to the login screen
+                            PWSSbaseException.redirectToLogin();
                         }
                         // Any other unexpected error
                         return CompletableFuture.failedFuture(e);
