@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
-import org.pwss.exception.PWSSbaseException;
 import org.pwss.exception.ssl.SSLsetupErrorException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -187,11 +186,8 @@ public class PwssHttpClient {
                         // JSON parsing / mapping issue
                         return CompletableFuture.failedFuture(e);
                     } catch (Exception e) {
-                        if (response.statusCode() == 401) {
-                            // The session has expired: clear it and send the user back to the login screen
-                            PWSSbaseException.redirectToLogin();
-                        }
-                        // Any other unexpected error
+                        
+                        
                         return CompletableFuture.failedFuture(e);
                     }
                 });
