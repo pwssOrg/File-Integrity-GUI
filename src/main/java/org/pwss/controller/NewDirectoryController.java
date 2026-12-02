@@ -152,6 +152,9 @@ public class NewDirectoryController extends BaseController<NewDirectoryScreen> {
     /**
      * Creates the monitored directory. On success the dialog closes; on failure
      * it stays open with the form intact, so the user can try again.
+     * <p>
+     * If the session has expired, the dialog closes without an error message,
+     * so the modal dialog does not cover the login screen the user is sent to.
      */
     private void createNewDirectory() {
         boolean includeSubdirectories = screen.getIncludeSubdirectoriesCheckBox().isSelected();
@@ -162,6 +165,10 @@ public class NewDirectoryController extends BaseController<NewDirectoryScreen> {
                 created = true;
                 closeDialog();
             } catch (Exception e) {
+                if (isHandledByLoginRedirect(e)) {
+                    closeDialog();
+                    return;
+                }
                 JOptionPane.showMessageDialog(screen.getRootPanel(),
                         StringConstants.NEW_DIR_ERROR_PREFIX + e.getMessage(), StringConstants.GENERIC_ERROR,
                         JOptionPane.ERROR_MESSAGE);

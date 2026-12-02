@@ -310,7 +310,9 @@ public final class HomeController extends BaseController<HomeScreen> {
         } catch (MonitoredDirectoryGetAllException | ExecutionException | InterruptedException |
                  JsonProcessingException | GetAllMostRecentScansException | ScanStatusException | GetDiffCountException e) {
             log.error("Error getting data: {}", e.getMessage());
-            SwingUtilities.invokeLater(() -> screen.showError("Error getting data"));
+            if (!isHandledByLoginRedirect(e)) {
+                SwingUtilities.invokeLater(() -> screen.showError("Error getting data"));
+            }
         }
         // Finally, refresh the view to reflect the updated data
         refreshView();
@@ -602,7 +604,9 @@ public final class HomeController extends BaseController<HomeScreen> {
                                     screen.showError("Failed to quarantine the file.");
                                 }
                             } catch (Exception e) {
-                                screen.showError(e.getMessage());
+                                if (!isHandledByLoginRedirect(e)) {
+                                    screen.showError(e.getMessage());
+                                }
                             }
                         }
                     });
@@ -644,7 +648,9 @@ public final class HomeController extends BaseController<HomeScreen> {
                                     screen.showError("Failed to unquarantine the file.");
                                 }
                             } catch (Exception e) {
-                                screen.showError(e.getMessage());
+                                if (!isHandledByLoginRedirect(e)) {
+                                    screen.showError(e.getMessage());
+                                }
                             }
                         }
                     });
@@ -682,7 +688,9 @@ public final class HomeController extends BaseController<HomeScreen> {
         } catch (ScanStatusException | ExecutionException | InterruptedException e) {
             log.debug(StringConstants.SCAN_START_ERROR, e);
             log.error(StringConstants.SCAN_START_ERROR + " {}", e.getMessage());
-            SwingUtilities.invokeLater(() -> screen.showError(StringConstants.SCAN_START_ERROR));
+            if (!isHandledByLoginRedirect(e)) {
+                SwingUtilities.invokeLater(() -> screen.showError(StringConstants.SCAN_START_ERROR));
+            }
         }
     }
 
@@ -738,8 +746,10 @@ public final class HomeController extends BaseController<HomeScreen> {
                 | JsonProcessingException e) {
             log.debug(StringConstants.SCAN_START_ERROR, e);
             log.error(StringConstants.SCAN_START_ERROR + " {}", e.getMessage());
-            SwingUtilities.invokeLater(() -> screen
-                    .showError(ErrorUtil.formatErrorMessage(StringConstants.SCAN_START_ERROR, e.getMessage())));
+            if (!isHandledByLoginRedirect(e)) {
+                SwingUtilities.invokeLater(() -> screen
+                        .showError(ErrorUtil.formatErrorMessage(StringConstants.SCAN_START_ERROR, e.getMessage())));
+            }
         }
     }
 
@@ -759,7 +769,9 @@ public final class HomeController extends BaseController<HomeScreen> {
         } catch (ExecutionException | InterruptedException | StopScanException e) {
             log.debug(StringConstants.SCAN_STOP_ERROR, e);
             log.error(StringConstants.SCAN_STOP_ERROR + " {}", e.getMessage());
-            SwingUtilities.invokeLater(() -> screen.showError(StringConstants.SCAN_STOP_ERROR));
+            if (!isHandledByLoginRedirect(e)) {
+                SwingUtilities.invokeLater(() -> screen.showError(StringConstants.SCAN_STOP_ERROR));
+            }
         }
     }
 
@@ -790,7 +802,9 @@ public final class HomeController extends BaseController<HomeScreen> {
                             | JsonProcessingException e) {
                         log.error(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e.getMessage());
                         log.debug(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e);
-                        screen.showError(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX);
+                        if (!isHandledByLoginRedirect(e)) {
+                            screen.showError(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX);
+                        }
                         return;
                     }
                 } else {
@@ -815,7 +829,9 @@ public final class HomeController extends BaseController<HomeScreen> {
                             | JsonProcessingException e) {
                         log.error(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e.getMessage());
                         log.debug(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e);
-                        screen.showError(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX);
+                        if (!isHandledByLoginRedirect(e)) {
+                            screen.showError(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX);
+                        }
                     }
                 } else {
                     if (totalDiffCount.get() > 0) {
@@ -908,6 +924,13 @@ public final class HomeController extends BaseController<HomeScreen> {
                             scanStatusTimer.start();
                         }
                     } catch (ExecutionException | InterruptedException ex) {
+                        if (isHandledByLoginRedirect(ex)) {
+                            // Session expired: stop polling quietly. After the next login,
+                            // fetchDataAndRefreshView() starts polling again if the scan is still running.
+                            scanStatusTimer.stop();
+                            scanRunning = false;
+                            return;
+                        }
                         log.error("Error fetching live feed: {}", ex.getMessage());
                         log.debug("Live Feed Exception", ex);
                         screen.showError("Live feed error");
@@ -950,7 +973,9 @@ public final class HomeController extends BaseController<HomeScreen> {
         } catch (FileSearchException | ExecutionException | InterruptedException | JsonProcessingException e) {
             log.error("Error when searching for files: {}", e.getMessage());
             log.debug("Debug File Search Exception", e);
-            SwingUtilities.invokeLater(() -> screen.showError(e.getMessage()));
+            if (!isHandledByLoginRedirect(e)) {
+                SwingUtilities.invokeLater(() -> screen.showError(e.getMessage()));
+            }
         }
     }
 
@@ -968,7 +993,9 @@ public final class HomeController extends BaseController<HomeScreen> {
         } catch (GetSummaryForFileException | ExecutionException | InterruptedException | JsonProcessingException e) {
             log.error("Error when getting summaries for a file: {}", e.getMessage());
             log.debug("Debug Getting Summaries for a file Exception", e);
-            SwingUtilities.invokeLater(() -> screen.showError("Error getting summaries for a file"));
+            if (!isHandledByLoginRedirect(e)) {
+                SwingUtilities.invokeLater(() -> screen.showError("Error getting summaries for a file"));
+            }
         }
     }
 }

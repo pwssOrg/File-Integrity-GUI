@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+import org.pwss.exception.PWSSbaseException;
 import org.pwss.exception.monitored_directory.MonitoredDirectoryByIdException;
 import org.pwss.exception.monitored_directory.MonitoredDirectoryGetAllException;
 import org.pwss.exception.monitored_directory.NewMonitoredDirectoryBaselineException;
@@ -18,6 +19,15 @@ import org.pwss.model.request.monitored_directory.UpdateDirectoryRequest;
 import org.pwss.service.network.Endpoint;
 import org.pwss.service.network.PwssHttpClient;
 
+/**
+ * The `MonitoredDirectoryService` class sends requests to the backend and maps the HTTP status
+ * codes to results or exceptions.
+ * <p>
+ * When the backend answers {@code 401 Unauthorized} (the session has expired),
+ * the thrown exception is passed through
+ * {@link PWSSbaseException#withLoginRedirect(PWSSbaseException)}, which sends the
+ * user back to the login screen.
+ */
 public class MonitoredDirectoryService {
         /**
          * An instance of the ObjectMapper used for JSON serialization and
@@ -55,8 +65,8 @@ public class MonitoredDirectoryService {
                 return switch (response.statusCode()) {
                         case 200 -> List.of(objectMapper.readValue(response.body(), MonitoredDirectory[].class));
                         case 401 ->
-                                throw new MonitoredDirectoryGetAllException(
-                                                "Get all monitored directories failed: User not authorized to perform this action.");
+                                throw PWSSbaseException.withLoginRedirect(new MonitoredDirectoryGetAllException(
+                                                "Get all monitored directories failed: User not authorized to perform this action."));
                         case 500 ->
                                 throw new MonitoredDirectoryGetAllException(
                                                 "Get all monitored directories failed: An error occurred on the server while attempting to retrieve the monitored directories.");
@@ -93,8 +103,8 @@ public class MonitoredDirectoryService {
                 return switch (response.statusCode()) {
                         case 200 -> objectMapper.readValue(response.body(), MonitoredDirectory.class);
                         case 401 ->
-                                throw new MonitoredDirectoryByIdException(
-                                                "Get monitored directory by ID failed: User not authorized to perform this action.");
+                                throw PWSSbaseException.withLoginRedirect(new MonitoredDirectoryByIdException(
+                                                "Get monitored directory by ID failed: User not authorized to perform this action."));
                         case 404 ->
                                 throw new MonitoredDirectoryByIdException(
                                                 "Get monitored directory by ID failed: Monitored directory not found.");
@@ -142,8 +152,8 @@ public class MonitoredDirectoryService {
                                                 "Create monitored directory failed: Invalid directory path or request body.",
                                                 body);
                         case 401 ->
-                                throw new NewMonitoredDirectoryException(
-                                                "Create monitored directory failed: User not authorized to perform this action.");
+                                throw PWSSbaseException.withLoginRedirect(new NewMonitoredDirectoryException(
+                                                "Create monitored directory failed: User not authorized to perform this action."));
                         case 500 ->
                                 throw new NewMonitoredDirectoryException(
                                                 "Create monitored directory failed: An error occurred on the server while attempting to create the monitored directory.",
@@ -180,7 +190,7 @@ public class MonitoredDirectoryService {
                         case 400 ->
                                 throw new UpdateMonitoredDirectoryException("Update monitored directory failed: invalid input data.");
                         case 401 ->
-                                throw new UpdateMonitoredDirectoryException("Update monitored directory failed: User not authorized to perform this action.");
+                                throw PWSSbaseException.withLoginRedirect(new UpdateMonitoredDirectoryException("Update monitored directory failed: User not authorized to perform this action."));
                         case 500 ->
                                 throw new UpdateMonitoredDirectoryException("Update monitored directory failed: An error occurred on the server while attempting to update the monitored directory.");
                         default -> false;
@@ -215,7 +225,7 @@ public class MonitoredDirectoryService {
                         case 400 ->
                                 throw new UpdateMonitoredDirectoryException("Update monitored directory failed: invalid input data.");
                         case 401 ->
-                                throw new UpdateMonitoredDirectoryException("Update monitored directory failed: User not authorized to perform this action.");
+                                throw PWSSbaseException.withLoginRedirect(new UpdateMonitoredDirectoryException("Update monitored directory failed: User not authorized to perform this action."));
                         case 500 ->
                                 throw new UpdateMonitoredDirectoryException("Update monitored directory failed: An error occurred on the server while attempting to update the monitored directory.");
                         default -> false;
@@ -255,8 +265,8 @@ public class MonitoredDirectoryService {
                 return switch (response.statusCode()) {
                         case 200 -> true;
                         case 401 ->
-                                throw new NewMonitoredDirectoryBaselineException(
-                                                "Create new baseline failed: User not authorized to perform this action.");
+                                throw PWSSbaseException.withLoginRedirect(new NewMonitoredDirectoryBaselineException(
+                                                "Create new baseline failed: User not authorized to perform this action."));
                         case 404 ->
                                 throw new NewMonitoredDirectoryBaselineException(
                                                 "Create new baseline failed: Monitored directory not found.");

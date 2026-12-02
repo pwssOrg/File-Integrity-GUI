@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.http.HttpResponse;
 import java.util.concurrent.ExecutionException;
+import org.pwss.exception.PWSSbaseException;
 import org.pwss.exception.notes.RestoreNoteException;
 import org.pwss.exception.notes.UpdateNoteException;
 import org.pwss.model.request.notes.RestoreNoteRequest;
@@ -12,6 +13,15 @@ import org.pwss.model.request.notes.UpdateNoteRequest;
 import org.pwss.service.network.Endpoint;
 import org.pwss.service.network.PwssHttpClient;
 
+/**
+ * The `NoteService` class sends requests to the backend and maps the HTTP status
+ * codes to results or exceptions.
+ * <p>
+ * When the backend answers {@code 401 Unauthorized} (the session has expired),
+ * the thrown exception is passed through
+ * {@link PWSSbaseException#withLoginRedirect(PWSSbaseException)}, which sends the
+ * user back to the login screen.
+ */
 public class NoteService {
     /**
      * An instance of the ObjectMapper used for JSON serialization and deserialization.
@@ -39,7 +49,7 @@ public class NoteService {
         return switch (response.statusCode()) {
             case 200 -> true;
             case 400 -> throw new UpdateNoteException("Update notes failed: Invalid note ID or note content.");
-            case 401 -> throw new UpdateNoteException("Update notes failed: User not authorized to perform this action.");
+            case 401 -> throw PWSSbaseException.withLoginRedirect(new UpdateNoteException("Update notes failed: User not authorized to perform this action."));
             case 500 -> throw new UpdateNoteException("Update notes failed: An error occurred on the server while attempting to update the notes.");
             default -> false;
         };
@@ -63,7 +73,7 @@ public class NoteService {
             case 200 -> true;
             case 400 -> throw new RestoreNoteException("Restore notes failed: Invalid note ID or note content.");
             case 401 ->
-                    throw new RestoreNoteException("Restore notes failed: User not authorized to perform this action.");
+                    throw PWSSbaseException.withLoginRedirect(new RestoreNoteException("Restore notes failed: User not authorized to perform this action."));
             case 500 ->
                     throw new RestoreNoteException("Restore notes failed: An error occurred on the server while attempting to restore the notes.");
             default -> false;

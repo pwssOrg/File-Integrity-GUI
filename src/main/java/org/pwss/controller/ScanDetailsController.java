@@ -109,7 +109,9 @@ public class ScanDetailsController extends BaseController<ScanDetailsScreen> imp
                 diffs = scanService.getDiffs(scanId, 1000, null, true);
             }
         } catch (Exception e) {
-            screen.showError(e.getMessage());
+            if (!isHandledByLoginRedirect(e)) {
+                screen.showError(e.getMessage());
+            }
         }
         // Refresh the view with the new data
         refreshView();

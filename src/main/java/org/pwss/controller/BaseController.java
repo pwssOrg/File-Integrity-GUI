@@ -1,6 +1,7 @@
 package org.pwss.controller;
 
 import org.pwss.controller.util.NavigationContext;
+import org.pwss.exception.PWSSbaseException;
 import org.pwss.view.screen.BaseScreen;
 
 
@@ -70,6 +71,26 @@ public abstract class BaseController<Screen extends BaseScreen> {
      */
     public void reloadData() {
         log.debug("reloadData called for {}", screen.getScreenName());
+    }
+
+    /**
+     * Tells whether a caught error is an authorization failure that has
+     * already sent the user back to the login screen.
+     * <p>
+     * Controllers call this in their catch blocks and skip their own error
+     * dialog when it returns {@code true}. The login screen already tells the
+     * user that the session expired, so a second dialog would only confuse them.
+     *
+     * @param error The caught error. May be {@code null}.
+     * @return {@code true} if the error is handled by the login redirect.
+     * @see PWSSbaseException#requiresLoginRedirect(Throwable)
+     */
+    protected final boolean isHandledByLoginRedirect(Throwable error) {
+        if (PWSSbaseException.requiresLoginRedirect(error)) {
+            log.debug("{}: session expired, the error is handled by the login redirect", screen.getScreenName());
+            return true;
+        }
+        return false;
     }
 
     /**

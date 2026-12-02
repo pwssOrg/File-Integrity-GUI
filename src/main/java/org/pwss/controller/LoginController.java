@@ -5,6 +5,7 @@ import java.util.concurrent.ExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import org.pwss.app_settings.AppConfig;
+import org.pwss.exception.PWSSbaseException;
 import org.pwss.exception.user.CreateUserException;
 import org.pwss.exception.user.LoginException;
 import org.pwss.exception.user.UserExistsLookupException;
@@ -69,6 +70,23 @@ public class LoginController extends BaseController<LoginScreen> {
         // Fit the frame to the form, which depends on the fields that are shown
         screen.getParentFrame().pack();
         screen.getParentFrame().setLocationRelativeTo(null);
+        // Tell the user why they are back on the login screen
+        if (openedBecauseSessionExpired()) {
+            log.info("Session expired, asking the user to log in again");
+            screen.showWarning(PWSSbaseException.SESSION_EXPIRED_MESSAGE);
+        }
+    }
+
+    /**
+     * Tells whether this screen was opened by
+     * {@link PWSSbaseException#redirectToLogin()} because the session expired.
+     *
+     * @return {@code true} if the navigation context carries the session
+     *         expired flag, otherwise {@code false}.
+     */
+    private boolean openedBecauseSessionExpired() {
+        return getContext() != null
+                && Boolean.TRUE.equals(getContext().get(PWSSbaseException.SESSION_EXPIRED_CONTEXT_KEY, Boolean.class));
     }
 
     @Override
@@ -255,6 +273,8 @@ public class LoginController extends BaseController<LoginScreen> {
                         log.info("Logged in successfully!");
                     }
                     AppConfig.setLicenseKey(licenseKey);
+                    // A new session exists, so a later expiry must redirect to login again
+                    PWSSbaseException.resetLoginRedirect();
                     NavigationEvents.navigateTo(Screen.HOME);
                 } else {
                     screen.showError("Invalid username or password.");
