@@ -6,6 +6,7 @@ import java.net.http.HttpResponse;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+import org.pwss.exception.PWSSbaseException;
 import org.pwss.exception.scan.GetAllMostRecentScansException;
 import org.pwss.exception.scan.GetDiffCountException;
 import org.pwss.exception.scan.GetMostRecentScansException;
@@ -28,6 +29,11 @@ import org.pwss.service.network.PwssHttpClient;
 
 /**
  * The `ScanService` class provides methods to manage scans, specifically starting and stopping scans.
+ * <p>
+ * When the backend answers {@code 401 Unauthorized} (the session has expired),
+ * the thrown exception is passed through
+ * {@link PWSSbaseException#withLoginRedirect(PWSSbaseException)}, which sends the
+ * user back to the login screen.
  */
 public class ScanService {
     /**
@@ -55,7 +61,7 @@ public class ScanService {
         return switch (response.statusCode()) {
             case 200 -> true;
             case 401 ->
-                    throw new StartFullScanException("User not authorized to perform this action.");
+                    throw PWSSbaseException.withLoginRedirect(new StartFullScanException("User not authorized to perform this action."));
             case 412 ->
                     throw new StartFullScanException("There are no directories being actively monitored.");
             case 425 -> throw new StartFullScanException("Scan is already running.");
@@ -83,7 +89,7 @@ public class ScanService {
         return switch (response.statusCode()) {
             case 200 -> true;
             case 401 ->
-                    throw new StartScanByIdException("Start scan by id failed: User not authorized to perform this action.");
+                    throw PWSSbaseException.withLoginRedirect(new StartScanByIdException("Start scan by id failed: User not authorized to perform this action."));
             case 404 ->
                     throw new StartScanByIdException("Start scan by id failed: Monitored directory with the given ID not found.");
             case 412 ->
@@ -108,7 +114,7 @@ public class ScanService {
 
         return switch (response.statusCode()) {
             case 200 -> true;
-            case 401 -> throw new StopScanException("Stop scan failed: User not authorized to perform this action.");
+            case 401 -> throw PWSSbaseException.withLoginRedirect(new StopScanException("Stop scan failed: User not authorized to perform this action."));
             case 500 ->
                     throw new StopScanException("Stop scan failed: An error occurred on the server while attempting to stop the scan.");
             default -> false;
@@ -130,7 +136,7 @@ public class ScanService {
         return switch (response.statusCode()) {
             case 200 -> objectMapper.readValue(response.body(), LiveFeedResponse.class);
             case 401 ->
-                    throw new LiveFeedException("Failed to fetch live feed: User not authorized to perform this action.");
+                    throw PWSSbaseException.withLoginRedirect(new LiveFeedException("Failed to fetch live feed: User not authorized to perform this action."));
             case 500 ->
                     throw new LiveFeedException("Failed to fetch live feed: an error occurred on the server while attempting to fetch the live feed.");
             default -> throw new LiveFeedException("Failed to fetch live feed: unexpected response.");
@@ -151,7 +157,7 @@ public class ScanService {
         return switch (response.statusCode()) {
             case 200 -> Boolean.parseBoolean(response.body());
             case 401 ->
-                    throw new ScanStatusException("Scan status check failed: User not authorized to perform this action.");
+                    throw PWSSbaseException.withLoginRedirect(new ScanStatusException("Scan status check failed: User not authorized to perform this action."));
             case 500 ->
                     throw new ScanStatusException("Scan status check failed: An error occurred on the server while attempting to check the scan status.");
             default -> false;
@@ -175,7 +181,7 @@ public class ScanService {
         return switch (response.statusCode()) {
             case 200 -> List.of(objectMapper.readValue(response.body(), Scan[].class));
             case 401 ->
-                    throw new GetMostRecentScansException("Failed to fetch most recent scans: User not authorized to perform this action.");
+                    throw PWSSbaseException.withLoginRedirect(new GetMostRecentScansException("Failed to fetch most recent scans: User not authorized to perform this action."));
             case 500 -> throw new GetMostRecentScansException("Failed to fetch most recent scans: Server error");
             default -> Collections.emptyList();
         };
@@ -196,7 +202,7 @@ public class ScanService {
         return switch (response.statusCode()) {
             case 200 -> List.of(objectMapper.readValue(response.body(), Scan[].class));
             case 401 ->
-                    throw new GetAllMostRecentScansException("Failed to fetch most recent scans: User not authorized to perform this action.");
+                    throw PWSSbaseException.withLoginRedirect(new GetAllMostRecentScansException("Failed to fetch most recent scans: User not authorized to perform this action."));
             case 500 -> throw new GetAllMostRecentScansException("Failed to fetch most recent scans: Server error");
             default -> Collections.emptyList();
         };
@@ -222,7 +228,7 @@ public class ScanService {
         return switch (response.statusCode()) {
             case 200 -> List.of(objectMapper.readValue(response.body(), Diff[].class));
             case 401 ->
-                    throw new GetScanDiffsException("Failed to fetch scan diffs: User not authorized to perform this action.");
+                    throw PWSSbaseException.withLoginRedirect(new GetScanDiffsException("Failed to fetch scan diffs: User not authorized to perform this action."));
             case 500 -> throw new GetScanDiffsException("Failed to fetch scan diffs");
             default -> Collections.emptyList();
         };
@@ -245,7 +251,7 @@ public class ScanService {
       return switch (response.statusCode()) {
           case 200 -> Integer.parseInt(response.body());
           case 400 -> throw new GetDiffCountException("Get scan diffs count failed: Bad request.");
-          case 401 -> throw new GetDiffCountException("Get scan diffs count failed: User not authorized to perform this action.");
+          case 401 -> throw PWSSbaseException.withLoginRedirect(new GetDiffCountException("Get scan diffs count failed: User not authorized to perform this action."));
           case 404 -> throw new GetDiffCountException("Get scan diffs count failed: Scan with the given ID not found.");
           case 500 -> throw new GetDiffCountException("Get scan diffs count failed: An error occurred on the server while attempting to get the diff count.");
           default -> null;

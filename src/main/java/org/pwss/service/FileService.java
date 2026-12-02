@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
+import org.pwss.exception.PWSSbaseException;
 import org.pwss.exception.file.QuarantineFileException;
 import org.pwss.exception.file.UnquarantineFileException;
 import org.pwss.exception.metadata.MetadataKeyNameRetrievalException;
@@ -25,6 +26,11 @@ import org.slf4j.LoggerFactory;
 /**
  * The `FileService` class provides methods for quarantining and unquarantining
  * files.
+ * <p>
+ * When the backend answers {@code 401 Unauthorized} (the session has expired),
+ * the thrown exception is passed through
+ * {@link PWSSbaseException#withLoginRedirect(PWSSbaseException)}, which sends the
+ * user back to the login screen.
  */
 public class FileService {
     /**
@@ -85,7 +91,7 @@ public class FileService {
         return switch (response.statusCode()) {
             case 200 -> parsed.map(QuarantineResponse::successful).orElse(false);
             case 400 -> throw new QuarantineFileException("File cannot be quarantined: " + fileId);
-            case 401 -> throw new QuarantineFileException("Unauthorized: Invalid credentials for file quarantine");
+            case 401 -> throw PWSSbaseException.withLoginRedirect(new QuarantineFileException("Unauthorized: Invalid credentials for file quarantine"));
             case 500 -> throw new QuarantineFileException("Server error during file quarantine");
             default -> throw new QuarantineFileException("File quarantine failed: Unexpected status code ");
         };
@@ -126,7 +132,7 @@ public class FileService {
         return switch (response.statusCode()) {
             case 200 -> true;
             case 400 -> throw new UnquarantineFileException("File cannot be unquarantined: " + metadata.keyName());
-            case 401 -> throw new UnquarantineFileException("Unauthorized: Invalid credentials for file unquarantine");
+            case 401 -> throw PWSSbaseException.withLoginRedirect(new UnquarantineFileException("Unauthorized: Invalid credentials for file unquarantine"));
             case 500 -> throw new UnquarantineFileException("Server error during file unquarantine");
             default -> throw new UnquarantineFileException("File unquarantine failed: Unexpected status code ");
         };

@@ -2,6 +2,7 @@ package org.pwss.view.popup_menu.listener;
 
 import java.awt.Component;
 import org.pwss.controller.HomeController;
+import org.pwss.exception.PWSSbaseException;
 import org.pwss.model.entity.MonitoredDirectory;
 import org.pwss.model.request.notes.RestoreNoteType;
 import org.pwss.service.MonitoredDirectoryService;
@@ -12,6 +13,10 @@ import org.slf4j.LoggerFactory;
 /**
  * Implementation of MonitoredDirectoryPopupListener that handles interactions
  * related to monitored directories.
+ * <p>
+ * If an action fails because the session has expired, no error dialog is shown:
+ * {@link PWSSbaseException#withLoginRedirect(PWSSbaseException)} has already sent
+ * the user to the login screen, which explains what happened.
  */
 public class MonitoredDirectoryPopupListenerImpl implements MonitoredDirectoryPopupListener {
     /**
@@ -63,7 +68,9 @@ public class MonitoredDirectoryPopupListenerImpl implements MonitoredDirectoryPo
             }
         } catch (Exception e) {
             log.error("Error resetting baseline for directory {}: {}", dir.path(), e.getMessage());
-            showError(StringConstants.MON_DIR_POPUP_RESET_BASELINE_ERROR_PREFIX + e.getMessage());
+            if (!PWSSbaseException.requiresLoginRedirect(e)) {
+                showError(StringConstants.MON_DIR_POPUP_RESET_BASELINE_ERROR_PREFIX + e.getMessage());
+            }
         }
     }
 
@@ -78,7 +85,9 @@ public class MonitoredDirectoryPopupListenerImpl implements MonitoredDirectoryPo
             }
         } catch (Exception e) {
             log.error("Error toggling active status for directory {}: {}", dir.path(), e.getMessage());
-            showError(e.getMessage());
+            if (!PWSSbaseException.requiresLoginRedirect(e)) {
+                showError(e.getMessage());
+            }
         }
     }
 
@@ -93,7 +102,9 @@ public class MonitoredDirectoryPopupListenerImpl implements MonitoredDirectoryPo
             }
         } catch (Exception e) {
             log.error("Error toggling include subdirectories for directory {}: {}", dir.path(), e.getMessage());
-            showError(e.getMessage());
+            if (!PWSSbaseException.requiresLoginRedirect(e)) {
+                showError(e.getMessage());
+            }
         }
     }
 
@@ -108,7 +119,9 @@ public class MonitoredDirectoryPopupListenerImpl implements MonitoredDirectoryPo
             }
         } catch (Exception e) {
             log.error("Error updating notes for directory {}: {}", dir.path(), e.getMessage());
-            showError(e.getMessage());
+            if (!PWSSbaseException.requiresLoginRedirect(e)) {
+                showError(e.getMessage());
+            }
         }
     }
 
@@ -123,7 +136,9 @@ public class MonitoredDirectoryPopupListenerImpl implements MonitoredDirectoryPo
             }
         } catch (Exception e) {
             log.error("Error restoring notes for directory {}: {}", dir.path(), e.getMessage());
-            showError(e.getMessage());
+            if (!PWSSbaseException.requiresLoginRedirect(e)) {
+                showError(e.getMessage());
+            }
         }
     }
 
