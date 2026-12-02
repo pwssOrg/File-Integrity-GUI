@@ -613,7 +613,7 @@ public class HomeScreen extends BaseScreen {
         UiStyle.styleClass(searchResultCount, UiStyle.MUTED);
         UiStyle.styleClass(diffsCountLabel, UiStyle.MUTED);
         UiStyle.styleClass(maxHashExtractionFileSizeValueLabel, UiStyle.MUTED);
-        UiStyle.findLabel(settingsTab, "© 2025 PWSS ORG").ifPresent(l -> UiStyle.styleClass(l, UiStyle.MUTED));
+        UiStyle.findLabel(settingsTab, "© 2026 PWSS ORG").ifPresent(l -> UiStyle.styleClass(l, UiStyle.MUTED));
 
         scanProgressContainer.setBorder(BorderFactory.createEmptyBorder(2, 14, 2, 14));
 
@@ -857,7 +857,7 @@ public class HomeScreen extends BaseScreen {
         restartButton.setText("Restart");
         panel5.add(restartButton, new GridConstraints(5, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JLabel label8 = new JLabel();
-        label8.setText("© 2025 PWSS ORG");
+        label8.setText("© 2026 PWSS ORG");
         panel5.add(label8, new GridConstraints(6, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JPanel panel6 = new JPanel();
         panel6.setLayout(new GridLayoutManager(6, 1, new Insets(0, 0, 0, 0), -1, -1));
