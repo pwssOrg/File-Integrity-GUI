@@ -35,6 +35,7 @@ import org.pwss.util.StringConstants;
 import org.pwss.view.component.ScanLogView;
 import org.pwss.view.component.ScanSummaryView;
 import org.pwss.view.theme.AppIcons;
+import org.pwss.view.theme.NoticeStyle;
 import org.pwss.view.theme.Palette;
 import org.pwss.view.theme.UiStyle;
 
@@ -597,12 +598,20 @@ public class HomeScreen extends BaseScreen {
         restartButton.setIcon(AppIcons.of(AppIcons.Glyph.RESTART));
 
         // ---- Notifications banner ----
-        UiStyle.styleClass(notificationPanel, "banner");
-        notificationPanel.setBorder(BorderFactory.createEmptyBorder(10, 16, 2, 16));
-        notificationTextArea.setOpaque(false);
-        notificationTextArea.setMargin(new Insets(0, 2, 0, 2));
-        UiStyle.findLabel(notificationPanel, "Notifications")
-                .ifPresent(l -> l.setIcon(AppIcons.of(AppIcons.Glyph.WARNING, 18, null)));
+        if (NoticeStyle.usesClassicBanner()) {
+            // Mac Dark keeps the original banner look
+            UiStyle.styleClass(notificationPanel, "banner");
+            notificationPanel.setBorder(BorderFactory.createEmptyBorder(10, 16, 2, 16));
+            notificationTextArea.setOpaque(false);
+            notificationTextArea.setMargin(new Insets(0, 2, 0, 2));
+            UiStyle.findLabel(notificationPanel, "Notifications")
+                    .ifPresent(l -> l.setIcon(AppIcons.of(AppIcons.Glyph.WARNING, 18, null)));
+        } else {
+            // The other themes get a notice card of their own (see NoticeStyle)
+            NoticeStyle.apply(notificationPanel,
+                    UiStyle.findLabel(notificationPanel, "Notifications").orElse(null),
+                    notificationTextArea);
+        }
 
         // ---- Fields ----
         fileSearchField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT,
