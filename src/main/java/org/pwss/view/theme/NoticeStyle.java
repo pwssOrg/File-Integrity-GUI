@@ -2,6 +2,7 @@ package org.pwss.view.theme;
 
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -33,6 +34,8 @@ import com.formdev.flatlaf.util.UIScale;
  * text.</li>
  * <li><b>Mac Light</b> - "Frosted aqua": an airy, blue-tinted glass card with a
  * cyan-to-indigo stripe.</li>
+ * <li><b>PWSS Hash</b> - "Shield signal": a near-black card outlined in the
+ * logo's red, with a red stripe and a monospace title like the wordmark.</li>
  * </ul>
  * The Mac Dark theme keeps its original banner look untouched.
  */
@@ -74,6 +77,12 @@ public final class NoticeStyle {
             title.setForeground(color("App.noticeTitleForeground", Palette.accent()));
             title.setIcon(AppIcons.of(AppIcons.Glyph.CLOCK, 18, color("App.noticeStripeTop", Palette.accent())));
             title.setIconTextGap(10);
+
+            // Optional: a theme may give the heading a font of its own
+            Font titleFont = UIManager.getFont("App.noticeTitleFont");
+            if (titleFont != null) {
+                title.setFont(titleFont);
+            }
         }
 
         text.setOpaque(false);
