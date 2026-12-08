@@ -49,6 +49,12 @@ public final class AppIcons {
      */
     private static BufferedImage logo;
 
+    /**
+     * Cached, lazily loaded PWSS hash symbol header (symbol and wordmark), used
+     * by the PWSS Hash theme only.
+     */
+    private static BufferedImage wordmark;
+
     private AppIcons() {
     }
 
@@ -129,6 +135,53 @@ public final class AppIcons {
      */
     public static Icon logo(int size) {
         return new LogoIcon(size);
+    }
+
+    /**
+     * Creates an icon showing the PWSS hash symbol header: the hash symbol with
+     * the "integrity hash" wordmark. Meant for the PWSS Hash theme; the other
+     * themes keep {@link #logo(int)}.
+     *
+     * @param width the icon width in pixels; the height follows the picture
+     * @return the icon
+     */
+    public static Icon wordmark(int width) {
+        return new WordmarkIcon(width);
+    }
+
+    private static synchronized BufferedImage loadWordmark() {
+        if (wordmark == null) {
+            try {
+                URL url = AppIcons.class.getResource("/logo-logo.png");
+                wordmark = url != null ? ImageIO.read(url) : null;
+            } catch (IOException e) {
+                wordmark = null;
+            }
+            if (wordmark == null) {
+                wordmark = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+            }
+        }
+        return wordmark;
+    }
+
+    /**
+     * Scales an image down in halving steps to the given width, keeping its
+     * aspect ratio, which keeps small results smooth.
+     */
+    private static BufferedImage downscaleToWidth(BufferedImage source, int targetWidth) {
+        BufferedImage current = source;
+        int width = source.getWidth();
+        while (width > targetWidth) {
+            width = Math.max(targetWidth, width / 2);
+            int height = Math.max(1, (int) Math.round((double) source.getHeight() * width / source.getWidth()));
+            BufferedImage next = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g2 = next.createGraphics();
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g2.drawImage(current, 0, 0, width, height, null);
+            g2.dispose();
+            current = next;
+        }
+        return current;
     }
 
     private static synchronized BufferedImage loadLogo() {
@@ -549,6 +602,44 @@ public final class AppIcons {
                 double innerArc = Math.max(0, arc - 2 * pad);
                 g2.clip(new RoundRectangle2D.Double(pad, pad, size - 2 * pad, size - 2 * pad, innerArc, innerArc));
                 g2.drawImage(image, 0, 0, size, size, null);
+            } finally {
+                g2.dispose();
+            }
+        }
+    }
+
+    /**
+     * The PWSS hash symbol header, scaled to a fixed width with its aspect ratio
+     * kept and rendered sharp at any display scaling.
+     */
+    private static final class WordmarkIcon implements Icon {
+        private final int width;
+        private final Map<Integer, Image> scaled = new HashMap<>();
+
+        private WordmarkIcon(int width) {
+            this.width = width;
+        }
+
+        @Override
+        public int getIconWidth() {
+            return width;
+        }
+
+        @Override
+        public int getIconHeight() {
+            BufferedImage source = loadWordmark();
+            return Math.max(1, (int) Math.round((double) width * source.getHeight() / source.getWidth()));
+        }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = prepare(g, x, y);
+            try {
+                BufferedImage source = loadWordmark();
+                int target = Math.max(1, (int) Math.ceil(width * g2.getTransform().getScaleX()));
+                Image image = scaled.computeIfAbsent(target, key -> downscaleToWidth(source, key));
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g2.drawImage(image, 0, 0, width, getIconHeight(), null);
             } finally {
                 g2.dispose();
             }
