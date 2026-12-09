@@ -3,6 +3,7 @@ package org.pwss;
 import java.awt.Image;
 import java.io.IOException;
 import java.util.Objects;
+import com.formdev.flatlaf.FlatClientProperties;
 
 import javax.imageio.ImageIO;
 import javax.swing.JFrame;
@@ -51,6 +52,9 @@ class FileIntegrityScannerFrontend {
                 JFrame frame = new JFrame("Integrity Hash");
                 frame.setResizable(true);
                 frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+		frame.getRootPane().putClientProperty(FlatClientProperties.TITLE_BAR_SHOW_ICON, false);
+		frame.getRootPane().putClientProperty(FlatClientProperties.TITLE_BAR_SHOW_TITLE, false);
 
                 // Application icon
                 try {
