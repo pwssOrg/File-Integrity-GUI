@@ -75,6 +75,7 @@ import org.pwss.util.ScanUtil;
 import org.pwss.util.StringConstants;
 import org.pwss.view.popup_menu.MonitoredDirectoryPopupFactory;
 import org.pwss.view.popup_menu.listener.MonitoredDirectoryPopupListenerImpl;
+import org.pwss.view.screen.ExportScanScreen;
 import org.pwss.view.screen.HomeScreen;
 import org.pwss.view.screen.NewDirectoryScreen;
 import org.pwss.view.theme.AppIcons;
@@ -131,6 +132,11 @@ public final class HomeController extends BaseController<HomeScreen> {
      * Controller of the "add a monitored directory" dialog, created on first use.
      */
     private NewDirectoryController newDirectoryController;
+
+    /**
+     * Controller of the "export scan results" dialog, created on first use.
+     */
+    private ExportScanController exportScanController;
 
     /**
      * List of all monitored directories.
@@ -351,6 +357,19 @@ public final class HomeController extends BaseController<HomeScreen> {
         if (newDirectoryController.showDialog(screen.getRootPanel())) {
             fetchDataAndRefreshView();
         }
+    }
+
+    /**
+     * Opens the "export scan results" dialog for a monitored directory over the
+     * home window.
+     *
+     * @param directory the directory whose scans can be exported
+     */
+    public void openExportDialog(MonitoredDirectory directory) {
+        if (exportScanController == null) {
+            exportScanController = new ExportScanController(new ExportScanScreen());
+        }
+        exportScanController.showDialog(screen.getRootPanel(), directory);
     }
 
     @Override
