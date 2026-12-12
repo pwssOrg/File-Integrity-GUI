@@ -29,6 +29,7 @@ import javax.swing.JTextPane;
 import javax.swing.SwingConstants;
 import javax.swing.plaf.FontUIResource;
 import javax.swing.text.StyleContext;
+import org.pwss.app_settings.AppConfig;
 import org.pwss.model.entity.MonitoredDirectory;
 import org.pwss.util.AppTheme;
 import org.pwss.util.StringConstants;
@@ -48,6 +49,12 @@ import com.formdev.flatlaf.FlatClientProperties;
  * buttons, tables, progress bars, text areas, and more.
  */
 public class HomeScreen extends BaseScreen {
+
+    /**
+     * Width of the PWSS hash symbol header in the navigation rail (PWSS Hash
+     * theme only): the rail's minimum tab width minus the brand label's insets.
+     */
+    private static final int BRAND_HEADER_WIDTH = 168;
     /**
      * The root panel containing all other UI components.
      */
@@ -567,9 +574,18 @@ public class HomeScreen extends BaseScreen {
                 "tabSelectionHeight: 0; tabArc: 10; selectedInsets: 10,3,10,3;"
                         + " selectedBackground: $App.navSelectedBackground; hoverColor: $App.navHoverBackground");
 
-        JLabel brand = new JLabel("Integrity Hash", AppIcons.logo(30), SwingConstants.LEADING);
-        brand.setFont(UiStyle.font("h3.font"));
-        brand.setIconTextGap(12);
+        JLabel brand;
+        if (AppConfig.APP_THEME == AppTheme.PWSS_HASH.getValue()) {
+            // PWSS Hash theme only: the full PWSS hash symbol header (symbol + wordmark)
+            brand = new JLabel(AppIcons.wordmark(BRAND_HEADER_WIDTH));
+            brand.setToolTipText("Hashing every file, trusting none");
+            brand.getAccessibleContext().setAccessibleName("Integrity Hash");
+            brand.setHorizontalAlignment(SwingConstants.LEADING);
+        } else {
+            brand = new JLabel("Integrity Hash", AppIcons.logo(30), SwingConstants.LEADING);
+            brand.setFont(UiStyle.font("h3.font"));
+            brand.setIconTextGap(12);
+        }
         brand.setBorder(BorderFactory.createEmptyBorder(20, 20, 18, 20));
         tabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_LEADING_COMPONENT, brand);
 

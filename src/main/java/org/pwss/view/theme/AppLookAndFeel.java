@@ -44,6 +44,8 @@ public final class AppLookAndFeel {
             return FlatMacLightLaf.setup();
         } else if (themeValue == AppTheme.MAC_DARK.getValue()) {
             return FlatMacDarkLaf.setup();
+        } else if (themeValue == AppTheme.PWSS_HASH.getValue()) {
+            return PwssHashLaf.setup();
         }
         return FlatDarkLaf.setup();
     }
