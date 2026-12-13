@@ -94,7 +94,7 @@ public final class ScanReportWriter {
             }
             moveIntoPlace(temp, file);
             temp = null;
-            log.info("Exported scan {} as {} to {}", report.scan() != null ? report.scan().id() : "?",
+            log.debug("Exported scan {} as {} to {}", report.scan() != null ? report.scan().id() : "?",
                     format, file);
             return file;
         } catch (AccessDeniedException e) {
