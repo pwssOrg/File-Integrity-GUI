@@ -13,7 +13,10 @@ import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Collections;
 import java.util.Locale;
+import java.util.Set;
+import java.util.WeakHashMap;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -29,11 +32,13 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.UIManager;
+import org.pwss.app_settings.AppConfig;
 import org.pwss.model.entity.Checksum;
 import org.pwss.model.entity.Diff;
 import org.pwss.model.entity.File;
 import org.pwss.model.entity.Scan;
 import org.pwss.model.entity.ScanSummary;
+import org.pwss.util.HashDiffDisplay;
 import org.pwss.view.theme.AppIcons;
 import org.pwss.view.theme.AppIcons.Glyph;
 import org.pwss.view.theme.AppLookAndFeel;
@@ -48,6 +53,9 @@ import com.formdev.flatlaf.FlatClientProperties;
  * with its own colour and a copy button.
  * <p>
  * A diff is shown the same way, comparing the baseline with the failed scan.
+ * Which algorithms a diff compares follows the "Hash diff display" setting
+ * ({@link AppConfig#getHashDiffDisplay()}); call
+ * {@link #refreshHashDiffDisplay()} after changing it.
  * <p>
  * Replaces the plain text report in the scan summary and diff panes. Install it
  * with {@link #installIn(JScrollPane)} and update it with
@@ -57,6 +65,12 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
 
     private static final int GAP = 12;
     private static final String DATE_PATTERN = "yyyy-MM-dd HH:mm:ss";
+
+    /**
+     * Every view created, so they can all follow a change of the hash diff
+     * display setting. Weak keys: a view that is no longer used is not kept.
+     */
+    private static final Set<ScanSummaryView> VIEWS = Collections.newSetFromMap(new WeakHashMap<>());
 
     private final String emptyText;
     private ScanSummary summary;
@@ -80,6 +94,26 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
         rebuild();
+        synchronized (VIEWS) {
+            VIEWS.add(this);
+        }
+    }
+
+    /**
+     * Redraws every view that shows a diff, so a new hash diff display setting
+     * applies at once, without selecting the file again or running a new scan.
+     * Call on the event dispatch thread.
+     */
+    public static void refreshHashDiffDisplay() {
+        ScanSummaryView[] views;
+        synchronized (VIEWS) {
+            views = VIEWS.toArray(new ScanSummaryView[0]);
+        }
+        for (ScanSummaryView view : views) {
+            if (view.diff != null) {
+                view.rebuild();
+            }
+        }
     }
 
     /**
@@ -395,7 +429,7 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
 
         JPanel pills = row(FlowLayout.LEADING, 0);
         pills.add(new Pill("Integrity failure", error, AppIcons.of(Glyph.WARNING, 13, error)));
-        int changed = changedChecksums();
+        int changed = changedChecksums(AppConfig.getHashDiffDisplay());
         if (changed > 0) {
             pills.add(Box.createHorizontalStrut(6));
             pills.add(new Pill(changed + (changed == 1 ? " checksum changed" : " checksums changed"),
@@ -460,18 +494,44 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
         return card;
     }
 
+    /**
+     * The checksum comparisons of the diff, limited to the algorithms chosen in
+     * the hash diff display setting. Only the display is filtered: the hashes
+     * come from the diff as they are.
+     */
     private JComponent diffChecksums() {
+        HashDiffDisplay display = AppConfig.getHashDiffDisplay();
         Checksum before = diff.baseline() != null ? diff.baseline().checksum() : null;
         Checksum after = diff.integrityFail() != null ? diff.integrityFail().checksum() : null;
         Card card = section("Checksums", Glyph.CHECK, AppLookAndFeel.okColor());
-        addHashComparison(card, "SHA-256", Palette.hue(0),
-                before != null ? before.checksumSha256() : null, after != null ? after.checksumSha256() : null);
-        card.add(Box.createVerticalStrut(14));
-        addHashComparison(card, "SHA-3", Palette.hue(3),
-                before != null ? before.checksumSha3() : null, after != null ? after.checksumSha3() : null);
-        card.add(Box.createVerticalStrut(14));
-        addHashComparison(card, "BLAKE2b", Palette.hue(2),
-                before != null ? before.checksumBlake2b() : null, after != null ? after.checksumBlake2b() : null);
+        if (display.isSingleAlgorithm()) {
+            card.add(wrappingText("Showing " + display.getDisplayName()
+                    + ". Change this under Settings → Hash diff display.", UiStyle.font("small.font"),
+                    Palette.muted()));
+            card.add(Box.createVerticalStrut(10));
+        }
+        boolean first = true;
+        if (display.showsSha256()) {
+            addHashComparison(card, "SHA-256", Palette.hue(0),
+                    before != null ? before.checksumSha256() : null, after != null ? after.checksumSha256() : null);
+            first = false;
+        }
+        if (display.showsSha3()) {
+            if (!first) {
+                card.add(Box.createVerticalStrut(14));
+            }
+            addHashComparison(card, "SHA-3", Palette.hue(3),
+                    before != null ? before.checksumSha3() : null, after != null ? after.checksumSha3() : null);
+            first = false;
+        }
+        if (display.showsBlake2b()) {
+            if (!first) {
+                card.add(Box.createVerticalStrut(14));
+            }
+            addHashComparison(card, "BLAKE2b", Palette.hue(2),
+                    before != null ? before.checksumBlake2b() : null,
+                    after != null ? after.checksumBlake2b() : null);
+        }
         return card;
     }
 
@@ -497,17 +557,24 @@ public final class ScanSummaryView extends JPanel implements Scrollable {
         card.add(hashRow("Current", algorithm, state, after));
     }
 
-    private int changedChecksums() {
+    /**
+     * Counts the changed checksums among the algorithms that are displayed, so
+     * the header agrees with the comparisons shown below it.
+     */
+    private int changedChecksums(HashDiffDisplay display) {
         Checksum b = diff.baseline() != null ? diff.baseline().checksum() : null;
         Checksum a = diff.integrityFail() != null ? diff.integrityFail().checksum() : null;
         int count = 0;
-        if (hashChanged(b != null ? b.checksumSha256() : null, a != null ? a.checksumSha256() : null)) {
+        if (display.showsSha256()
+                && hashChanged(b != null ? b.checksumSha256() : null, a != null ? a.checksumSha256() : null)) {
             count++;
         }
-        if (hashChanged(b != null ? b.checksumSha3() : null, a != null ? a.checksumSha3() : null)) {
+        if (display.showsSha3()
+                && hashChanged(b != null ? b.checksumSha3() : null, a != null ? a.checksumSha3() : null)) {
             count++;
         }
-        if (hashChanged(b != null ? b.checksumBlake2b() : null, a != null ? a.checksumBlake2b() : null)) {
+        if (display.showsBlake2b()
+                && hashChanged(b != null ? b.checksumBlake2b() : null, a != null ? a.checksumBlake2b() : null)) {
             count++;
         }
         return count;
