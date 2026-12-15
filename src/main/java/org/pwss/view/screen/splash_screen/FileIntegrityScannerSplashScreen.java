@@ -14,6 +14,7 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.geom.RoundRectangle2D;
 import java.io.File;
+import java.net.URL;
 
 import javax.swing.ImageIcon;
 import javax.swing.JPanel;
@@ -21,6 +22,9 @@ import javax.swing.JProgressBar;
 import javax.swing.JWindow;
 import javax.swing.Timer;
 import javax.swing.UIManager;
+
+import org.pwss.app_settings.AppConfig;
+import org.pwss.util.AppTheme;
 
 /**
  * This class is responsible for displaying a splash screen: the splash picture
@@ -35,6 +39,12 @@ public final class FileIntegrityScannerSplashScreen {
      */
     private static final String SPLASH_SCREEN_PICTURE_PATH = "app_storage" + File.separator + "picture" + File.separator
             + "splashscreen" + File.separator + "file_integrity_scanner_splash_screen_m.JPG";
+
+    /**
+     * Classpath resource of the splash screen picture used by the PWSS Hash
+     * theme only. Every other theme keeps {@link #SPLASH_SCREEN_PICTURE_PATH}.
+     */
+    private static final String PWSS_HASH_SPLASH_SCREEN_PICTURE_RESOURCE = "/kelly-sikkema-3AizfOuMfP8-unsplash.jpg";
 
     /**
      * Largest width of the splash card, in pixels.
@@ -52,11 +62,29 @@ public final class FileIntegrityScannerSplashScreen {
     private static final int PROGRESS_HEIGHT = 4;
 
     /**
+     * Loads the splash picture for the active theme. The PWSS Hash theme gets its
+     * own picture from the classpath; all other themes (and the PWSS Hash theme,
+     * should its picture be missing) use the original picture from app storage.
+     *
+     * @return the splash picture
+     */
+    private static ImageIcon loadSplashPicture() {
+        if (AppConfig.APP_THEME == AppTheme.PWSS_HASH.getValue()) {
+            final URL url = FileIntegrityScannerSplashScreen.class
+                    .getResource(PWSS_HASH_SPLASH_SCREEN_PICTURE_RESOURCE);
+            if (url != null) {
+                return new ImageIcon(url);
+            }
+        }
+        return new ImageIcon(SPLASH_SCREEN_PICTURE_PATH);
+    }
+
+    /**
      * Displays the splash screen, keeping the aspect ratio of the picture.
      */
     public static final void showSplash() {
 
-        final ImageIcon imageIcon = new ImageIcon(SPLASH_SCREEN_PICTURE_PATH);
+        final ImageIcon imageIcon = loadSplashPicture();
         final int imageWidth = Math.max(1, imageIcon.getIconWidth());
         final int imageHeight = Math.max(1, imageIcon.getIconHeight());
 

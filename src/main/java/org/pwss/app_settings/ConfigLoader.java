@@ -5,6 +5,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.Properties;
 
+import org.pwss.util.AppTheme;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -111,8 +112,8 @@ final class ConfigLoader {
      * Parses the application theme value from a configuration string.
      *
      * @param configFileString The configuration string to be parsed
-     * @return The integer value of the theme, or 1 if parsing fails or the value is
-     *         invalid
+     * @return The integer value of the theme, or 1 if parsing fails or the value
+     *         does not belong to an {@link AppTheme}
      */
     private final int getAppThemeValueFromConfigString(String configFileString) {
 
@@ -120,7 +121,7 @@ final class ConfigLoader {
 
             int appThemeValue = Integer.parseInt(configFileString);
 
-            if (appThemeValue < 5)
+            if (AppTheme.isValid(appThemeValue))
                 return appThemeValue;
             else
                 return 1;
