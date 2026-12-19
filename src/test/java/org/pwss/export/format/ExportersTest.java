@@ -9,8 +9,7 @@ import static org.pwss.export.ScanFixtures.file;
 import static org.pwss.export.ScanFixtures.scan;
 import static org.pwss.export.ScanFixtures.summary;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,6 +18,8 @@ import org.pwss.export.ExportFormat;
 import org.pwss.export.model.ScanReport;
 import org.pwss.model.entity.Scan;
 import org.pwss.model.entity.ScanSummary;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 class ExportersTest {
 

@@ -10,7 +10,7 @@ import static org.pwss.export.ScanFixtures.file;
 import static org.pwss.export.ScanFixtures.scan;
 import static org.pwss.export.ScanFixtures.summary;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.pwss.exception.export.ScanExportException;
 import org.pwss.export.model.ScanReport;
 import org.pwss.model.entity.Scan;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Writes real files. Paths are built with {@link Path#resolve(String)} only,

@@ -1,14 +1,18 @@
 package org.pwss.export.format;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.util.DefaultIndenter;
-import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectWriter;
+
 import java.io.IOException;
 import java.io.Writer;
 import org.pwss.export.ScanReportExporter;
 import org.pwss.export.model.ScanReport;
+import tools.jackson.core.StreamWriteFeature;
+import tools.jackson.core.util.DefaultIndenter;
+import tools.jackson.core.util.DefaultPrettyPrinter;
+import tools.jackson.databind.ObjectWriter;
+import tools.jackson.databind.json.JsonMapper;
+
+
+
 
 /**
  * Writes a scan report as indented JSON.
@@ -25,15 +29,17 @@ public final class JsonScanReportExporter implements ScanReportExporter {
      * Creates the exporter.
      */
     public JsonScanReportExporter() {
-        ObjectMapper mapper = new ObjectMapper();
         // The caller owns the writer
-        mapper.getFactory().disable(JsonGenerator.Feature.AUTO_CLOSE_TARGET);
+        JsonMapper mapper = JsonMapper.builder()
+                .disable(StreamWriteFeature.AUTO_CLOSE_TARGET)
+                .build();
 
         DefaultIndenter indenter = new DefaultIndenter("  ", "\n");
         DefaultPrettyPrinter printer = new DefaultPrettyPrinter();
         printer.indentObjectsWith(indenter);
         printer.indentArraysWith(indenter);
-        this.writer = mapper.writer(printer);
+
+        this.writer = mapper.writer().with(printer);
     }
 
     @Override
