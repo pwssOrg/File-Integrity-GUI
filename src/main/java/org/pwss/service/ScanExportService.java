@@ -1,13 +1,6 @@
 package org.pwss.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.List;
-import java.util.concurrent.ExecutionException;
+
 import org.pwss.exception.PWSSbaseException;
 import org.pwss.export.ExportFormat;
 import org.pwss.export.ScanHistory;
@@ -19,6 +12,15 @@ import org.pwss.model.entity.Diff;
 import org.pwss.model.entity.MonitoredDirectory;
 import org.pwss.model.entity.Scan;
 import org.pwss.model.entity.ScanSummary;
+import tools.jackson.core.JacksonException;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
 
 /**
  * Exports scan results to files.
@@ -73,7 +75,7 @@ public class ScanExportService {
      * @param writer             writes the report
      */
     public ScanExportService(ScanService scanService, ScanSummaryService scanSummaryService,
-            ScanReportBuilder builder, ScanReportWriter writer) {
+                             ScanReportBuilder builder, ScanReportWriter writer) {
         this.scanService = scanService;
         this.scanSummaryService = scanSummaryService;
         this.builder = builder;
@@ -123,13 +125,13 @@ public class ScanExportService {
      *
      * @param scan the scan
      * @return the report
-     * @throws PWSSbaseException       if the backend refuses a request
-     * @throws ExecutionException      if a request fails
-     * @throws InterruptedException    if the thread is interrupted
-     * @throws JsonProcessingException if a response cannot be read
+     * @throws PWSSbaseException    if the backend refuses a request
+     * @throws ExecutionException   if a request fails
+     * @throws InterruptedException if the thread is interrupted
+     * @throws JacksonException     if a response cannot be read
      */
     public ScanReport buildReport(Scan scan)
-            throws PWSSbaseException, ExecutionException, InterruptedException, JsonProcessingException {
+            throws PWSSbaseException, ExecutionException, InterruptedException {
         List<ScanSummary> summaries = scanSummaryService.getScanSummaryForScan(scan.id());
         List<Diff> diffs = scanService.getDiffs(scan.id(), DIFF_LIMIT, null, true);
         return builder.build(scan, summaries, diffs);
@@ -142,15 +144,15 @@ public class ScanExportService {
      * @param format the file format
      * @param target the destination file; replaced if it exists
      * @return what was written
-     * @throws PWSSbaseException       if the backend refuses a request, or the
-     *                                 file cannot be written
-     *                                 ({@link org.pwss.exception.export.ScanExportException})
-     * @throws ExecutionException      if a request fails
-     * @throws InterruptedException    if the thread is interrupted
-     * @throws JsonProcessingException if a response cannot be read
+     * @throws PWSSbaseException    if the backend refuses a request, or the
+     *                              file cannot be written
+     *                              ({@link org.pwss.exception.export.ScanExportException})
+     * @throws ExecutionException   if a request fails
+     * @throws InterruptedException if the thread is interrupted
+     * @throws JacksonException     if a response cannot be read
      */
     public ExportResult export(Scan scan, ExportFormat format, Path target)
-            throws PWSSbaseException, ExecutionException, InterruptedException, JsonProcessingException {
+            throws PWSSbaseException, ExecutionException, InterruptedException {
         ScanReport report = buildReport(scan);
         Path written = writer.write(report, format, target);
         long bytes;
