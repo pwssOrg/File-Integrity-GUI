@@ -143,6 +143,11 @@ public class MonitoredDirectoryPopupListenerImpl implements MonitoredDirectoryPo
     }
 
     @Override
+    public void onExportScanResults(MonitoredDirectory dir) {
+        controller.openExportDialog(dir);
+    }
+
+    @Override
     public void showSuccess(String message) {
         controller.getScreen().showSuccess(message);
     }
