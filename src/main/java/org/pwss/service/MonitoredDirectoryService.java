@@ -1,7 +1,8 @@
 package org.pwss.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import org.pwss.util.JsonMapperProvider;
 import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -36,7 +37,7 @@ public class MonitoredDirectoryService {
         private final ObjectMapper objectMapper;
 
         public MonitoredDirectoryService() {
-                this.objectMapper = new ObjectMapper();
+                this.objectMapper = JsonMapperProvider.get();
         }
 
         /**
@@ -53,12 +54,12 @@ public class MonitoredDirectoryService {
          *                                           request.
          * @throws InterruptedException              If the thread executing the request
          *                                           is interrupted.
-         * @throws JsonProcessingException           If an error occurs while
+         * @throws JacksonException           If an error occurs while
          *                                           deserializing the response body to
          *                                           MonitoredDirectory objects.
          */
         public List<MonitoredDirectory> getAllDirectories() throws MonitoredDirectoryGetAllException,
-                        ExecutionException, InterruptedException, JsonProcessingException {
+                        ExecutionException, InterruptedException, JacksonException {
                 HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.MONITORED_DIRECTORY_ALL,
                                 null);
 
@@ -90,12 +91,12 @@ public class MonitoredDirectoryService {
          *                                         request.
          * @throws InterruptedException            If the thread executing the request
          *                                         is interrupted.
-         * @throws JsonProcessingException         If an error occurs while serializing
+         * @throws JacksonException         If an error occurs while serializing
          *                                         the request body or deserializing the
          *                                         response body.
          */
         public MonitoredDirectory getDirectoryById(int id) throws MonitoredDirectoryByIdException, ExecutionException,
-                        InterruptedException, JsonProcessingException {
+                        InterruptedException, JacksonException {
                 String body = objectMapper.writeValueAsString(new GetDirectoryByIdRequest(id));
                 HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.MONITORED_DIRECTORY_BY_ID,
                                 body);
@@ -133,13 +134,13 @@ public class MonitoredDirectoryService {
          *                                        asynchronous execution of the request.
          * @throws InterruptedException           If the thread executing the request is
          *                                        interrupted.
-         * @throws JsonProcessingException        If an error occurs while serializing
+         * @throws JacksonException        If an error occurs while serializing
          *                                        the request body or deserializing the
          *                                        response body.
          */
         public MonitoredDirectory createNewMonitoredDirectory(String path, boolean includeSubdirectories,
                         boolean isActive) throws NewMonitoredDirectoryException, ExecutionException,
-                        InterruptedException, JsonProcessingException {
+                        InterruptedException, JacksonException {
                 String body = objectMapper
                                 .writeValueAsString(new NewDirectoryRequest(path, includeSubdirectories, isActive));
                 HttpResponse<String> response = PwssHttpClient.getInstance()
@@ -176,10 +177,10 @@ public class MonitoredDirectoryService {
          *                                          asynchronous execution of the request.
          * @throws InterruptedException              If the thread executing the request
          *                                          is interrupted.
-         * @throws JsonProcessingException           If an error occurs while
+         * @throws JacksonException           If an error occurs while
          *                                          serializing the request body.
          */
-        public boolean toggleActive(MonitoredDirectory dir) throws UpdateMonitoredDirectoryException, JsonProcessingException, ExecutionException, InterruptedException {
+        public boolean toggleActive(MonitoredDirectory dir) throws UpdateMonitoredDirectoryException, JacksonException, ExecutionException, InterruptedException {
                 String body = objectMapper
                         .writeValueAsString(new UpdateDirectoryRequest(dir.id(), !dir.isActive(), dir.notes().notes(), dir.includeSubdirectories()));
                 HttpResponse<String> response = PwssHttpClient.getInstance()
@@ -211,10 +212,10 @@ public class MonitoredDirectoryService {
          *                                          asynchronous execution of the request.
          * @throws InterruptedException              If the thread executing the request
          *                                          is interrupted.
-         * @throws JsonProcessingException           If an error occurs while
+         * @throws JacksonException           If an error occurs while
          *                                          serializing the request body.
          */
-        public boolean toggleIncludeSubDirectories(MonitoredDirectory dir) throws UpdateMonitoredDirectoryException, JsonProcessingException, ExecutionException, InterruptedException {
+        public boolean toggleIncludeSubDirectories(MonitoredDirectory dir) throws UpdateMonitoredDirectoryException, JacksonException, ExecutionException, InterruptedException {
                 String body = objectMapper
                         .writeValueAsString(new UpdateDirectoryRequest(dir.id(), dir.isActive(), dir.notes().notes(), !dir.includeSubdirectories()));
                 HttpResponse<String> response = PwssHttpClient.getInstance()
@@ -252,12 +253,12 @@ public class MonitoredDirectoryService {
          *                                                request.
          * @throws InterruptedException                   If the thread executing the
          *                                                request is interrupted.
-         * @throws JsonProcessingException                If an error occurs while
+         * @throws JacksonException                If an error occurs while
          *                                                serializing the request body.
          */
         public boolean newMonitoredDirectoryBaseline(long id, long endpointCode)
                         throws NewMonitoredDirectoryBaselineException, ExecutionException, InterruptedException,
-                        JsonProcessingException {
+                        JacksonException {
                 String body = objectMapper.writeValueAsString(new NewBaselineRequest(id, endpointCode));
                 HttpResponse<String> response = PwssHttpClient.getInstance()
                                 .request(Endpoint.MONITORED_DIRECTORY_NEW_BASELINE, body);

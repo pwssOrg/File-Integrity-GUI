@@ -1,6 +1,6 @@
 package org.pwss.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 
 import java.awt.Component;
 import java.awt.event.ItemEvent;
@@ -327,7 +327,7 @@ public final class HomeController extends BaseController<HomeScreen> {
                 startPollingScanLiveFeed(false, Collections.emptyList());
             }
         } catch (MonitoredDirectoryGetAllException | ExecutionException | InterruptedException |
-                 JsonProcessingException | GetAllMostRecentScansException | ScanStatusException | GetDiffCountException e) {
+                 JacksonException | GetAllMostRecentScansException | ScanStatusException | GetDiffCountException e) {
             log.error("Error getting data: {}", e.getMessage());
             if (!isHandledByLoginRedirect(e)) {
                 SwingUtilities.invokeLater(() -> screen.showError("Error getting data"));
@@ -348,7 +348,7 @@ public final class HomeController extends BaseController<HomeScreen> {
     private List<Diff> safeGetDiffs(long scanId) {
         try {
             return scanService.getDiffs(scanId, (Integer.MAX_VALUE -1), null, false);
-        } catch (GetScanDiffsException | ExecutionException | InterruptedException | JsonProcessingException e) {
+        } catch (GetScanDiffsException | ExecutionException | InterruptedException | JacksonException e) {
             return List.of();
         }
     }
@@ -775,7 +775,7 @@ public final class HomeController extends BaseController<HomeScreen> {
                 }
             });
         } catch (ExecutionException | InterruptedException | StartFullScanException | StartScanByIdException
-                | JsonProcessingException e) {
+                | JacksonException e) {
             log.debug(StringConstants.SCAN_START_ERROR, e);
             log.error(StringConstants.SCAN_START_ERROR + " {}", e.getMessage());
             if (!isHandledByLoginRedirect(e)) {
@@ -831,7 +831,7 @@ public final class HomeController extends BaseController<HomeScreen> {
                             message = StringConstants.SCAN_COMPLETED_NO_DIFFS;
                         }
                     } catch (GetMostRecentScansException | ExecutionException | InterruptedException
-                            | JsonProcessingException e) {
+                            | JacksonException e) {
                         log.error(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e.getMessage());
                         log.debug(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e);
                         if (!isHandledByLoginRedirect(e)) {
@@ -858,7 +858,7 @@ public final class HomeController extends BaseController<HomeScreen> {
                         context.put("scanId", latestScan.id());
                         NavigationEvents.navigateTo(Screen.SCAN_SUMMARY, context);
                     } catch (GetMostRecentScansException | ExecutionException | InterruptedException
-                            | JsonProcessingException e) {
+                            | JacksonException e) {
                         log.error(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e.getMessage());
                         log.debug(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e);
                         if (!isHandledByLoginRedirect(e)) {
@@ -925,7 +925,7 @@ public final class HomeController extends BaseController<HomeScreen> {
             SwingWorker<PollResult, Void> worker = new SwingWorker<>() {
                 @Override
                 protected PollResult doInBackground()
-                        throws LiveFeedException, ExecutionException, InterruptedException, JsonProcessingException {
+                        throws LiveFeedException, ExecutionException, InterruptedException, JacksonException {
                     LiveFeedResponse liveFeed = scanService.getLiveFeed();
                     List<ScanLogEntry> entries = liveFeedParser.parse(liveFeed.livefeed(), LocalTime.now());
                     int warnings = LiveFeedUtil.countWarnings(liveFeed.livefeed());
@@ -1002,7 +1002,7 @@ public final class HomeController extends BaseController<HomeScreen> {
             String searchQuery = searchContainingInput ? "%" + query + "%" : query;
             fileResults = scanSummaryService.searchFiles(searchQuery, !descendingOrder);
             refreshView();
-        } catch (FileSearchException | ExecutionException | InterruptedException | JsonProcessingException e) {
+        } catch (FileSearchException | ExecutionException | InterruptedException | JacksonException e) {
             log.error("Error when searching for files: {}", e.getMessage());
             log.debug("Debug File Search Exception", e);
             if (!isHandledByLoginRedirect(e)) {
@@ -1022,7 +1022,7 @@ public final class HomeController extends BaseController<HomeScreen> {
         try {
             fileSummaries = scanSummaryService.getSummaryForFile(file.id());
             refreshView();
-        } catch (GetSummaryForFileException | ExecutionException | InterruptedException | JsonProcessingException e) {
+        } catch (GetSummaryForFileException | ExecutionException | InterruptedException | JacksonException e) {
             log.error("Error when getting summaries for a file: {}", e.getMessage());
             log.debug("Debug Getting Summaries for a file Exception", e);
             if (!isHandledByLoginRedirect(e)) {

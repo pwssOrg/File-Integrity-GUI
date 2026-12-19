@@ -1,6 +1,6 @@
 package org.pwss.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import java.util.concurrent.ExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -235,7 +235,7 @@ public class LoginController extends BaseController<LoginScreen> {
                 SwingUtilities.invokeLater(() -> screen.showError("User creation failed."));
                 return false;
             }
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.debug("Error preparing user creation request", e);
             log.error("Error preparing user creation request: {}", e.getMessage());
             SwingUtilities
@@ -281,7 +281,7 @@ public class LoginController extends BaseController<LoginScreen> {
                 }
             });
 
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.debug("Error preparing login request", e);
             log.error("Error preparing login request", e.getMessage());
             SwingUtilities.invokeLater(() -> screen.showError("Error preparing login request"));
