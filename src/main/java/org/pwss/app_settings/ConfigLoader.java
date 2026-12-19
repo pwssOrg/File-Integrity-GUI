@@ -6,6 +6,7 @@ import java.io.FileOutputStream;
 import java.util.Properties;
 
 import org.pwss.util.AppTheme;
+import org.pwss.util.HashDiffDisplay;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -34,6 +35,11 @@ final class ConfigLoader {
      * Key in the properties file for maximum hash extraction file size setting.
      */
     private final String MAX_HASH_EXTRACTION_FILE_SIZE_KEY = "scanner.max_hash_extraction_file_size";
+    /**
+     * Key in the properties file for the hash diff display setting. Older
+     * configuration files do not have it, in which case all hashes are shown.
+     */
+    private final String HASH_DIFF_DISPLAY_KEY = "frontend.hash_diff_display";
 
     /**
      * Path to the configuration file.
@@ -61,6 +67,10 @@ final class ConfigLoader {
      * Maximum hash extraction file size.
      */
     private final long maxHashExtractionFileSize;
+    /**
+     * Which hash algorithm differences are shown for a failed integrity check.
+     */
+    private final HashDiffDisplay hashDiffDisplay;
 
     /**
      * Constructor that loads configuration settings from the properties file and
@@ -77,11 +87,13 @@ final class ConfigLoader {
             this.appTheme = 1;
             this.licenseKey = "none";
             this.maxHashExtractionFileSize = -1;
+            this.hashDiffDisplay = HashDiffDisplay.DEFAULT;
         } else {
             this.useSplashScreen = getSplashScreenFlagFromConfigString(getSplashScreenProperty());
             this.appTheme = getAppThemeValueFromConfigString(getAppThemeProperty());
             this.licenseKey = getLicenseKeyProperty();
             this.maxHashExtractionFileSize = getMaxHashExtractionFileSizeFromConfigString(getMaxHashExtractionFileSizeProperty());
+            this.hashDiffDisplay = HashDiffDisplay.fromConfigValue(getHashDiffDisplayProperty());
         }
 
     }
@@ -252,6 +264,22 @@ final class ConfigLoader {
     }
 
     /**
+     * Retrieves the hash diff display property value from the properties file.
+     *
+     * @return The hash diff display property value, or null if it is missing or
+     *         an error occurs
+     */
+    private final String getHashDiffDisplayProperty() {
+        try {
+            return properties.getProperty(HASH_DIFF_DISPLAY_KEY);
+        } catch (Exception exception) {
+            log.debug("Hash diff display property could not be fetched", exception);
+            log.error("Hash diff display property could not be fetched {}", exception.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Sets the splash screen flag in the properties file.
      *
      * @param splashScreenFlag The value to set for the splash screen flag
@@ -333,6 +361,26 @@ final class ConfigLoader {
     }
 
     /**
+     * Sets the hash diff display value in the properties file.
+     *
+     * @param hashDiffDisplay The value to set for the hash diff display
+     * @return true if setting was successful, otherwise false
+     */
+    final boolean setHashDiffDisplay(String hashDiffDisplay) {
+
+        properties.setProperty(HASH_DIFF_DISPLAY_KEY, hashDiffDisplay);
+
+        try (FileOutputStream fos = new FileOutputStream(CONFIG_FILE_PATH)) {
+            properties.store(fos, null);
+            return true;
+        } catch (Exception exception) {
+            log.debug("Hash diff display could not be set in app.config file", exception);
+            log.error("Hash diff display could not be set in app.config file: {}", exception.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Gets the value indicating whether to use splash screen or not.
      *
      * @return true if splash screen is enabled, otherwise false
@@ -361,5 +409,15 @@ final class ConfigLoader {
 
     final long getHashExtractionMaxFileSizeValue() {
         return maxHashExtractionFileSize;
+    }
+
+    /**
+     * Gets the hash diff display value loaded at startup.
+     *
+     * @return The hash diff display option, {@link HashDiffDisplay#DEFAULT} if
+     *         none was configured
+     */
+    final HashDiffDisplay getHashDiffDisplay() {
+        return hashDiffDisplay;
     }
 }

@@ -66,6 +66,7 @@ import org.pwss.service.ScanSummaryService;
 import org.pwss.util.AppTheme;
 import org.pwss.util.ConversionUtil;
 import org.pwss.util.ErrorUtil;
+import org.pwss.util.HashDiffDisplay;
 import org.pwss.util.LiveFeedParser;
 import org.pwss.util.LiveFeedUtil;
 import org.pwss.util.MonitoredDirectoryUtil;
@@ -73,6 +74,7 @@ import org.pwss.util.MonitoredDirectoryUtil.DirNotificationStatus;
 import org.pwss.util.OSUtil;
 import org.pwss.util.ScanUtil;
 import org.pwss.util.StringConstants;
+import org.pwss.view.component.ScanSummaryView;
 import org.pwss.view.popup_menu.MonitoredDirectoryPopupFactory;
 import org.pwss.view.popup_menu.listener.MonitoredDirectoryPopupListenerImpl;
 import org.pwss.view.screen.HomeScreen;
@@ -239,6 +241,23 @@ public final class HomeController extends BaseController<HomeScreen> {
                 break;
             }
         }
+        // Set up the hash diff display picker
+        screen.getHashDiffDisplayPicker().removeAllItems();
+        for (HashDiffDisplay option : HashDiffDisplay.values()) {
+            screen.getHashDiffDisplayPicker().addItem(option);
+        }
+        screen.getHashDiffDisplayPicker().setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value,
+                    int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof HashDiffDisplay option) {
+                    setText(option.getDisplayName());
+                }
+                return this;
+            }
+        });
+        screen.getHashDiffDisplayPicker().setSelectedItem(AppConfig.getHashDiffDisplay());
         // Setup splash screen checkbox
         screen.getShowSplashScreenCheckBox().addActionListener(e -> {
             if (showSplashScreenSetting != screen.getShowSplashScreenCheckBox().isSelected()) {
@@ -454,6 +473,19 @@ public final class HomeController extends BaseController<HomeScreen> {
                         log.error("Failed to change theme to {}", selectedTheme.getDisplayName());
                     }
                 }
+            }
+        });
+        // Hash diff display: a display preference only. It applies at once to the
+        // diff details and is saved for the next session.
+        screen.getHashDiffDisplayPicker().addItemListener(e -> {
+            if (e.getStateChange() == ItemEvent.SELECTED && e.getItem() instanceof HashDiffDisplay selected
+                    && selected != AppConfig.getHashDiffDisplay()) {
+                if (AppConfig.setHashDiffDisplay(selected)) {
+                    log.debug("Hash diff display changed to {}.", selected.getDisplayName());
+                } else {
+                    log.error("Failed to save hash diff display {} in app config.", selected.getDisplayName());
+                }
+                ScanSummaryView.refreshHashDiffDisplay();
             }
         });
         screen.getRestartButton().addActionListener(e -> {
