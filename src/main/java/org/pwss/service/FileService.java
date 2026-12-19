@@ -1,7 +1,8 @@
 package org.pwss.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import org.pwss.util.JsonMapperProvider;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +53,7 @@ public class FileService {
      */
     public FileService() {
         this.log = LoggerFactory.getLogger(FileService.class);
-        this.objectMapper = new ObjectMapper();
+        this.objectMapper = JsonMapperProvider.get();
         this.metadataManager = new MetadataManager();
     }
 
@@ -65,7 +66,7 @@ public class FileService {
      *                                 various reasons such as
      *                                 unauthorized access, bad request, or
      *                                 server errors.
-     * @throws JsonProcessingException If there is an error during JSON
+     * @throws JacksonException If there is an error during JSON
      *                                 serialization or deserialization.
      * @throws ExecutionException      If an exception occurs during the
      *                                 asynchronous operation.
@@ -74,7 +75,7 @@ public class FileService {
      * @throws MetadataSaveException   If there is an error saving metadata for the
      *                                 quarantined file.
      */
-    public boolean quarantineFile(long fileId) throws QuarantineFileException, JsonProcessingException,
+    public boolean quarantineFile(long fileId) throws QuarantineFileException, JacksonException,
             ExecutionException, InterruptedException, MetadataSaveException {
         final String body = objectMapper.writeValueAsString(new QuarantineRequest(fileId));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.QUARANTINE_FILE, body);
@@ -107,7 +108,7 @@ public class FileService {
      *                                   various reasons such as
      *                                   unauthorized access, bad request,
      *                                   or server errors.
-     * @throws JsonProcessingException   If there is an error during JSON
+     * @throws JacksonException   If there is an error during JSON
      *                                   serialization or deserialization.
      * @throws ExecutionException        If an exception occurs during the
      *                                   asynchronous operation.
@@ -117,7 +118,7 @@ public class FileService {
      *                                   the unquarantined file.
      */
     public boolean unquarantineFile(QuarantineMetadata metadata) throws UnquarantineFileException,
-            JsonProcessingException, ExecutionException, InterruptedException, MetadataRemoveException {
+            JacksonException, ExecutionException, InterruptedException, MetadataRemoveException {
         final String body = objectMapper.writeValueAsString(new UnquarantineRequest(metadata.keyName()));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.UNQUARANTINE_FILE, body);
 
