@@ -83,4 +83,5 @@ public final class StringConstants {
 
     // File search related strings
     public static final String FILE_SEARCH_RESULTS_PREFIX = "Results: ";
+    public static final String CHECKSUM_SEARCH_RUNNING = "Searching...";
 }

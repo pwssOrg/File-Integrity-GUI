@@ -6,15 +6,19 @@ import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import org.pwss.exception.PWSSbaseException;
+import org.pwss.exception.scan_summary.ChecksumSearchException;
 import org.pwss.exception.scan_summary.FileSearchException;
 import org.pwss.exception.scan_summary.GetMostRecentSummaryException;
 import org.pwss.exception.scan_summary.GetSummaryForFileException;
 import org.pwss.exception.scan_summary.GetSummaryForScanException;
+import org.pwss.model.checksum.ChecksumSearchMode;
+import org.pwss.model.checksum.HashAlgorithm;
 import org.pwss.model.entity.File;
 import org.pwss.model.entity.ScanSummary;
 import org.pwss.model.request.scan_summary.GetFilesSearchRequest;
 import org.pwss.model.request.scan_summary.GetSummaryForFileRequest;
 import org.pwss.model.request.scan_summary.GetSummaryForScanRequest;
+import org.pwss.model.request.scan_summary.SearchFilesByChecksumRequest;
 import org.pwss.service.network.Endpoint;
 import org.pwss.service.network.PwssHttpClient;
 
@@ -114,6 +118,48 @@ public class ScanSummaryService {
             case 500 ->
                     throw new FileSearchException("Search files failed: An error occurred on the server while attempting to search for files.");
             default -> null;
+        };
+    }
+
+    /**
+     * Searches for files by checksum by sending a request to the SUMMARY_FILE_SEARCH_CHECKSUM endpoint.
+     * Several files can share one checksum; the backend lists each file once, ordered by path.
+     *
+     * @param checksum   The checksum to search for, lowercase hex without an algorithm prefix.
+     * @param searchMode {@link ChecksumSearchMode#ALL_HASHES} to match every hash algorithm (slower), or
+     *                   {@link ChecksumSearchMode#SINGLE_HASH} to match only {@code algorithm} (faster).
+     * @param algorithm  The algorithm to match in single hash mode; ignored (sent as null) in all hashes mode.
+     * @return A list of File objects whose checksum matches; empty if none match.
+     * @throws ChecksumSearchException If the search fails, for example because the checksum is invalid,
+     *                                 the user is not authorized or the server failed.
+     * @throws ExecutionException      If an error occurs during the asynchronous execution of the request.
+     * @throws InterruptedException    If the thread executing the request is interrupted.
+     * @throws JsonProcessingException If an error occurs while processing JSON data.
+     */
+    public List<File> searchFilesByChecksum(String checksum, ChecksumSearchMode searchMode, HashAlgorithm algorithm)
+            throws ChecksumSearchException, ExecutionException, InterruptedException, JsonProcessingException {
+        HashAlgorithm requestAlgorithm = searchMode == ChecksumSearchMode.SINGLE_HASH ? algorithm : null;
+        String body = objectMapper.writeValueAsString(
+                new SearchFilesByChecksumRequest(checksum, searchMode, requestAlgorithm, 1000));
+        HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.SUMMARY_FILE_SEARCH_CHECKSUM, body);
+
+        return switch (response.statusCode()) {
+            case 200 -> List.of(objectMapper.readValue(response.body(), File[].class));
+            case 400 ->
+                    throw new ChecksumSearchException("Checksum search failed: The checksum or search options are invalid.");
+            case 401 ->
+                    throw PWSSbaseException.withLoginRedirect(new ChecksumSearchException("Checksum search failed: User not authorized to perform this action."));
+            // The endpoint answers "no match" with an empty 404. A 404 with an error body
+            // means the endpoint itself is missing (an older backend): that must not read as "no match".
+            case 404 -> {
+                if (response.body() == null || response.body().isBlank()) {
+                    yield List.of();
+                }
+                throw new ChecksumSearchException("Checksum search failed: The backend does not support checksum search. Update the File-Integrity Scanner backend.");
+            }
+            case 500 ->
+                    throw new ChecksumSearchException("Checksum search failed: An error occurred on the server while attempting to search for files.");
+            default -> throw new ChecksumSearchException("Checksum search failed: Unexpected response from the server (" + response.statusCode() + ").");
         };
     }
 

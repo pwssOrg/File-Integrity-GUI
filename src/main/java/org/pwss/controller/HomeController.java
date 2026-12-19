@@ -37,8 +37,11 @@ import org.pwss.exception.scan.ScanStatusException;
 import org.pwss.exception.scan.StartFullScanException;
 import org.pwss.exception.scan.StartScanByIdException;
 import org.pwss.exception.scan.StopScanException;
+import org.pwss.exception.scan_summary.ChecksumSearchException;
 import org.pwss.exception.scan_summary.FileSearchException;
 import org.pwss.exception.scan_summary.GetSummaryForFileException;
+import org.pwss.model.checksum.ChecksumSearchMode;
+import org.pwss.model.checksum.HashAlgorithm;
 import org.pwss.model.entity.Diff;
 import org.pwss.model.entity.File;
 import org.pwss.model.entity.MonitoredDirectory;
@@ -64,6 +67,7 @@ import org.pwss.service.NoteService;
 import org.pwss.service.ScanService;
 import org.pwss.service.ScanSummaryService;
 import org.pwss.util.AppTheme;
+import org.pwss.util.ChecksumUtil;
 import org.pwss.util.ConversionUtil;
 import org.pwss.util.ErrorUtil;
 import org.pwss.util.LiveFeedParser;
@@ -161,6 +165,21 @@ public final class HomeController extends BaseController<HomeScreen> {
      * List of scan summaries for specific files.
      */
     private List<ScanSummary> fileSummaries;
+
+    /**
+     * List of files resulting from checksum search operations.
+     */
+    private List<File> checksumFileResults;
+
+    /**
+     * List of scan summaries for the file selected on the checksum tab.
+     */
+    private List<ScanSummary> checksumFileSummaries;
+
+    /**
+     * Flag indicating whether a checksum search is waiting for the backend.
+     */
+    private boolean checksumSearchRunning;
 
     /**
      * List of files that have been quarantined.
@@ -423,6 +442,32 @@ public final class HomeController extends BaseController<HomeScreen> {
         screen.getSearchContainingCheckBox().addActionListener(e -> searchForFiles());
         screen.getSearchContainingCheckBox().setSelected(true);
         screen.getDescendingCheckBox().addActionListener(e -> searchForFiles());
+        // Checksum search: Enter in the field or a change of search option runs the search
+        screen.getChecksumSearchField().addActionListener(e -> searchByChecksum());
+        screen.getSearchAllHashesRadioButton().addActionListener(e -> searchByChecksum());
+        screen.getHashAlgorithmRadioButtons().values()
+                .forEach(button -> button.addActionListener(e -> searchByChecksum()));
+        // SHA-256 is the fast default, as in the backend
+        screen.selectHashAlgorithm(HashAlgorithm.SHA256);
+        screen.getChecksumFilesTable().getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && screen.getChecksumFilesTable().getSelectedRow() != -1) {
+                int viewRow = screen.getChecksumFilesTable().getSelectedRow();
+                int modelRow = screen.getChecksumFilesTable().convertRowIndexToModel(viewRow);
+
+                FileTableModel model = (FileTableModel) screen.getChecksumFilesTable().getModel();
+                Optional<File> file = model.getFileAt(modelRow);
+
+                file.ifPresent(this::getChecksumSummaryForFile);
+            }
+        });
+        screen.getChecksumFileScanSummaryTable().getSelectionModel().addListSelectionListener(e -> {
+            int selectedRow = screen.getChecksumFileScanSummaryTable().getSelectedRow();
+            if (checksumFileSummaries != null && selectedRow >= 0 && selectedRow < checksumFileSummaries.size()) {
+                screen.getChecksumScanSummaryDetails().show(checksumFileSummaries.get(selectedRow));
+            } else {
+                screen.getChecksumScanSummaryDetails().clear();
+            }
+        });
         screen.getFilesTable().getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && screen.getFilesTable().getSelectedRow() != -1) {
                 int viewRow = screen.getFilesTable().getSelectedRow();
@@ -535,6 +580,12 @@ public final class HomeController extends BaseController<HomeScreen> {
         screen.getSearchResultCount()
                 .setText(StringConstants.FILE_SEARCH_RESULTS_PREFIX + (fileResults != null ? fileResults.size() : 0));
 
+        // Checksum search views
+        screen.getChecksumResultCount().setText(checksumSearchRunning
+                ? StringConstants.CHECKSUM_SEARCH_RUNNING
+                : StringConstants.FILE_SEARCH_RESULTS_PREFIX
+                        + (checksumFileResults != null ? checksumFileResults.size() : 0));
+
         ScanTableModel mostRecentScansListModel = new ScanTableModel(recentScans != null ? recentScans : List.of());
         screen.getRecentScanTable().setModel(mostRecentScansListModel);
         screen.getRecentScanTable().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -620,6 +671,16 @@ public final class HomeController extends BaseController<HomeScreen> {
                 fileSummaries != null ? fileSummaries : List.of());
         screen.getFileScanSummaryTable().setModel(fileSummaryTableModel);
         screen.getFileScanSummaryTable().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+        FileTableModel checksumFileTableModel = new FileTableModel(
+                checksumFileResults != null ? checksumFileResults : List.of());
+        screen.getChecksumFilesTable().setModel(checksumFileTableModel);
+        screen.getChecksumFilesTable().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+        ScanSummaryTableModel checksumFileSummaryTableModel = new ScanSummaryTableModel(
+                checksumFileSummaries != null ? checksumFileSummaries : List.of());
+        screen.getChecksumFileScanSummaryTable().setModel(checksumFileSummaryTableModel);
+        screen.getChecksumFileScanSummaryTable().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
         QuarantineTableModel quarantineTableModel = new QuarantineTableModel(quarantinedFiles);
         screen.getQuarantineTable().setModel(quarantineTableModel);
@@ -837,10 +898,10 @@ public final class HomeController extends BaseController<HomeScreen> {
                     if (totalDiffCount.get() > 0) {
                         // If full scan, and we have diffs, navigate to the diffs tab to show all
                         // differences.
-                        screen.getTabbedPane().setSelectedIndex(3);
+                        screen.showRecentDiffsPage();
                     } else {
                         // If no diffs, navigate to the recent scans tab to show the most recent scan.
-                        screen.getTabbedPane().setSelectedIndex(0);
+                        screen.showHomePage();
                     }
                 }
             }
@@ -975,6 +1036,102 @@ public final class HomeController extends BaseController<HomeScreen> {
             log.debug("Debug File Search Exception", e);
             if (!isHandledByLoginRedirect(e)) {
                 SwingUtilities.invokeLater(() -> screen.showError(e.getMessage()));
+            }
+        }
+    }
+
+    /**
+     * Searches for files by checksum and updates the view with the results.
+     * <p>
+     * The results of the previous search are cleared first, so they can never be
+     * read as matches for the new checksum. The checksum is then checked and
+     * normalized, so that a mistake gets a clear message. In single hash mode the
+     * algorithm follows the checksum's prefix or length (see
+     * {@link ChecksumUtil#resolveAlgorithm}) and its radio button is selected, so
+     * a checksum is never compared with hashes it cannot equal.
+     * <p>
+     * The request runs in the background so the window stays responsive while
+     * the backend searches; the search options are disabled until it is done.
+     */
+    private void searchByChecksum() {
+        String input = screen.getChecksumSearchField().getText().trim();
+        if (input.isEmpty() || checksumSearchRunning) {
+            return;
+        }
+
+        checksumFileResults = null;
+        checksumFileSummaries = null;
+        screen.getChecksumScanSummaryDetails().clear();
+        refreshView();
+
+        final ChecksumUtil.ParsedChecksum checksum;
+        final ChecksumSearchMode searchMode;
+        final HashAlgorithm algorithm;
+        try {
+            checksum = ChecksumUtil.parse(input);
+            if (screen.getSearchAllHashesRadioButton().isSelected()) {
+                searchMode = ChecksumSearchMode.ALL_HASHES;
+                ChecksumUtil.requireKnownLength(checksum);
+                algorithm = null;
+            } else {
+                searchMode = ChecksumSearchMode.SINGLE_HASH;
+                algorithm = ChecksumUtil.resolveAlgorithm(checksum, screen.getSelectedHashAlgorithm());
+                screen.selectHashAlgorithm(algorithm);
+            }
+        } catch (IllegalArgumentException e) {
+            screen.showError(e.getMessage());
+            return;
+        }
+
+        checksumSearchRunning = true;
+        screen.setChecksumSearchEnabled(false);
+        screen.getChecksumResultCount().setText(StringConstants.CHECKSUM_SEARCH_RUNNING);
+
+        new SwingWorker<List<File>, Void>() {
+            @Override
+            protected List<File> doInBackground() throws ChecksumSearchException, ExecutionException,
+                    InterruptedException, JsonProcessingException {
+                return scanSummaryService.searchFilesByChecksum(checksum.hash(), searchMode, algorithm);
+            }
+
+            @Override
+            protected void done() {
+                checksumSearchRunning = false;
+                screen.setChecksumSearchEnabled(true);
+                try {
+                    checksumFileResults = get();
+                    refreshView();
+                } catch (ExecutionException | InterruptedException e) {
+                    Throwable cause = e instanceof ExecutionException && e.getCause() != null ? e.getCause() : e;
+                    refreshView();
+                    log.error("Error when searching for files by checksum: {}", cause.getMessage());
+                    log.debug("Debug Checksum Search Exception", cause);
+                    if (e instanceof InterruptedException) {
+                        Thread.currentThread().interrupt();
+                    }
+                    if (!isHandledByLoginRedirect(cause)) {
+                        screen.showError(cause.getMessage());
+                    }
+                }
+            }
+        }.execute();
+    }
+
+    /**
+     * Retrieves scan summaries for a file found by a checksum search and updates
+     * the view.
+     *
+     * @param file the file for which to retrieve scan summaries
+     */
+    private void getChecksumSummaryForFile(File file) {
+        try {
+            checksumFileSummaries = scanSummaryService.getSummaryForFile(file.id());
+            refreshView();
+        } catch (GetSummaryForFileException | ExecutionException | InterruptedException | JsonProcessingException e) {
+            log.error("Error when getting summaries for a file: {}", e.getMessage());
+            log.debug("Debug Getting Summaries for a file Exception", e);
+            if (!isHandledByLoginRedirect(e)) {
+                SwingUtilities.invokeLater(() -> screen.showError("Error getting summaries for a file"));
             }
         }
     }
