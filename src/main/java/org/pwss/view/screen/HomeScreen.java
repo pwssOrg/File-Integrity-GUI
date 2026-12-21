@@ -36,6 +36,7 @@ import org.pwss.app_settings.AppConfig;
 import org.pwss.model.checksum.HashAlgorithm;
 import org.pwss.model.entity.MonitoredDirectory;
 import org.pwss.util.AppTheme;
+import org.pwss.util.HashDiffDisplay;
 import org.pwss.util.StringConstants;
 import org.pwss.view.component.ScanLogView;
 import org.pwss.view.component.ScanSummaryView;
@@ -218,6 +219,12 @@ public class HomeScreen extends BaseScreen {
      * Combo box for selecting application themes.
      */
     private JComboBox<AppTheme> themePicker;
+
+    /**
+     * Combo box for choosing which hash algorithm differences are shown for a
+     * file that failed its integrity check.
+     */
+    private JComboBox<HashDiffDisplay> hashDiffDisplayPicker;
 
     /**
      * Button to restart an operation or the application.
@@ -533,6 +540,16 @@ public class HomeScreen extends BaseScreen {
      */
     public JComboBox<AppTheme> getThemePicker() {
         return themePicker;
+    }
+
+    /**
+     * Returns the combo box for choosing which hash algorithm differences are
+     * shown in the diff details.
+     *
+     * @return JComboBox containing HashDiffDisplay options.
+     */
+    public JComboBox<HashDiffDisplay> getHashDiffDisplayPicker() {
+        return hashDiffDisplayPicker;
     }
 
     /**
@@ -1179,7 +1196,7 @@ public class HomeScreen extends BaseScreen {
         label8.setText("© 2026 PWSS ORG");
         panel5.add(label8, new GridConstraints(6, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JPanel panel6 = new JPanel();
-        panel6.setLayout(new GridLayoutManager(6, 1, new Insets(0, 0, 0, 0), -1, -1));
+        panel6.setLayout(new GridLayoutManager(9, 1, new Insets(0, 0, 0, 0), -1, -1));
         panel5.add(panel6, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
         showSplashScreenCheckBox = new JCheckBox();
         showSplashScreenCheckBox.setText("Show splash screen");
@@ -1205,6 +1222,15 @@ public class HomeScreen extends BaseScreen {
         maxHashExtractionFileSizeUnlimitedCheckbox = new JCheckBox();
         maxHashExtractionFileSizeUnlimitedCheckbox.setText("Unlimited");
         panel6.add(maxHashExtractionFileSizeUnlimitedCheckbox, new GridConstraints(5, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final JSeparator separator2 = new JSeparator();
+        panel6.add(separator2, new GridConstraints(6, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+        
+        label12.setText("Hash diff display");
+        label12.setToolTipText("Which hash differences are shown when a file that failed its integrity check is selected");
+        panel6.add(label12, new GridConstraints(7, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        hashDiffDisplayPicker = new JComboBox();
+        hashDiffDisplayPicker.setToolTipText("Display only: all hashes are still calculated and checked during scans");
+        panel6.add(hashDiffDisplayPicker, new GridConstraints(8, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JLabel label10 = new JLabel();
         label10.setText("Theme");
         panel5.add(label10, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));

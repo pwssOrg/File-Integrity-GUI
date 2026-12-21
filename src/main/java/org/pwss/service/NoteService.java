@@ -1,7 +1,8 @@
 package org.pwss.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import org.pwss.util.JsonMapperProvider;
 import java.net.http.HttpResponse;
 import java.util.concurrent.ExecutionException;
 import org.pwss.exception.PWSSbaseException;
@@ -29,7 +30,7 @@ public class NoteService {
     private final ObjectMapper objectMapper;
 
     public NoteService() {
-        this.objectMapper = new ObjectMapper();
+        this.objectMapper = JsonMapperProvider.get();
     }
 
     /**
@@ -39,11 +40,11 @@ public class NoteService {
      * @param newNotes The new text for the note.
      * @return true if the update is successful, false otherwise.
      * @throws UpdateNoteException       If the attempt to update the notes fails due to various reasons such as invalid credentials, invalid note ID or content, or server error.
-     * @throws JsonProcessingException   If an error occurs while processing JSON data.
+     * @throws JacksonException   If an error occurs while processing JSON data.
      * @throws ExecutionException        If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException      If the thread executing the request is interrupted.
      */
-    public boolean updateNotes(long noteId, String newNotes) throws UpdateNoteException, JsonProcessingException, ExecutionException, InterruptedException  {
+    public boolean updateNotes(long noteId, String newNotes) throws UpdateNoteException, JacksonException, ExecutionException, InterruptedException  {
         String body = objectMapper.writeValueAsString(new UpdateNoteRequest(noteId, newNotes));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.NOTE_UPDATE, body);
         return switch (response.statusCode()) {
@@ -62,11 +63,11 @@ public class NoteService {
      * @param restoreNoteType The type of restoration to be performed (e.g., previous note, note before previous).
      * @return true if the restoration is successful, false otherwise.
      * @throws RestoreNoteException    If the attempt to restore the notes fails due to various reasons such as invalid credentials, invalid note ID or content, or server error.
-     * @throws JsonProcessingException If an error occurs while processing JSON data.
+     * @throws JacksonException If an error occurs while processing JSON data.
      * @throws ExecutionException      If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException    If the thread executing the request is interrupted.
      */
-    public boolean restoreNotes(long noteId, RestoreNoteType restoreNoteType) throws RestoreNoteException, JsonProcessingException, ExecutionException, InterruptedException {
+    public boolean restoreNotes(long noteId, RestoreNoteType restoreNoteType) throws RestoreNoteException, JacksonException, ExecutionException, InterruptedException {
         String body = objectMapper.writeValueAsString(new RestoreNoteRequest(noteId, restoreNoteType.toString()));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.NOTE_RESTORE, body);
         return switch (response.statusCode()) {

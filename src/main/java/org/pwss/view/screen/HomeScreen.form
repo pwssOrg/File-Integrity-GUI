@@ -685,7 +685,7 @@
                           <text value="© 2026 PWSS ORG"/>
                         </properties>
                       </component>
-                      <grid id="5f063" layout-manager="GridLayoutManager" row-count="6" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="-1" vgap="-1">
+                      <grid id="5f063" layout-manager="GridLayoutManager" row-count="9" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="-1" vgap="-1">
                         <margin top="0" left="0" bottom="0" right="0"/>
                         <constraints>
                           <grid row="3" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="3" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
@@ -744,6 +744,29 @@
                             </constraints>
                             <properties>
                               <text value="Unlimited"/>
+                            </properties>
+                          </component>
+                          <component id="a7d21" class="javax.swing.JSeparator">
+                            <constraints>
+                              <grid row="6" column="0" row-span="1" col-span="1" vsize-policy="6" hsize-policy="6" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
+                            </constraints>
+                            <properties/>
+                          </component>
+                          <component id="c3e58" class="javax.swing.JLabel">
+                            <constraints>
+                              <grid row="7" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
+                            </constraints>
+                            <properties>
+                              <text value="Hash diff display"/>
+                              <toolTipText value="Which hash differences are shown when a file that failed its integrity check is selected"/>
+                            </properties>
+                          </component>
+                          <component id="e91b6" class="javax.swing.JComboBox" binding="hashDiffDisplayPicker">
+                            <constraints>
+                              <grid row="8" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="2" anchor="8" fill="1" indent="0" use-parent-layout="false"/>
+                            </constraints>
+                            <properties>
+                              <toolTipText value="Display only: all hashes are still calculated and checked during scans"/>
                             </properties>
                           </component>
                         </children>

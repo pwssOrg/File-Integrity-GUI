@@ -1,7 +1,8 @@
 package org.pwss.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import org.pwss.util.JsonMapperProvider;
 import java.net.http.HttpResponse;
 import java.util.concurrent.ExecutionException;
 import org.pwss.exception.user.CreateUserException;
@@ -23,7 +24,7 @@ public class AuthService {
     private final ObjectMapper objectMapper;
 
     public AuthService() {
-        this.objectMapper = new ObjectMapper();
+        this.objectMapper = JsonMapperProvider.get();
     }
 
     /**
@@ -54,11 +55,11 @@ public class AuthService {
      * @param licenseKey The license key associated with the user attempting to log in.
      * @return `true` if the login is successful, otherwise `false`.
      * @throws LoginException          If the login fails due to invalid credentials, invalid license key, or server error.
-     * @throws JsonProcessingException If an error occurs while serializing the login request to JSON.
+     * @throws JacksonException If an error occurs while serializing the login request to JSON.
      * @throws ExecutionException      If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException    If the thread executing the request is interrupted.
      */
-    public boolean login(String username, String password, String licenseKey) throws LoginException, JsonProcessingException, ExecutionException, InterruptedException {
+    public boolean login(String username, String password, String licenseKey) throws LoginException, JacksonException, ExecutionException, InterruptedException {
         final String body = objectMapper.writeValueAsString(new LoginUserRequest(username, password, licenseKey));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.LOGIN, body);
 
@@ -79,11 +80,11 @@ public class AuthService {
      * @param licenseKey The license key associated with the user to be created.
      * @return `true` if the user creation request is successful (HTTP status indicates success), otherwise `false`.
      * @throws CreateUserException      If the user creation fails due to invalid license key, user already exists, or server error.
-     * @throws JsonProcessingException If an error occurs while serializing the user creation request to JSON.
+     * @throws JacksonException If an error occurs while serializing the user creation request to JSON.
      * @throws ExecutionException      If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException    If the thread executing the request is interrupted.
      */
-    public boolean createUser(String username, String password, String licenseKey) throws CreateUserException, JsonProcessingException, ExecutionException, InterruptedException {
+    public boolean createUser(String username, String password, String licenseKey) throws CreateUserException, JacksonException, ExecutionException, InterruptedException {
         final String body = objectMapper.writeValueAsString(new CreateUserRequest(username, password, licenseKey));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.CREATE_USER, body);
 

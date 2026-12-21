@@ -1,6 +1,6 @@
 package org.pwss.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 
 import java.awt.Component;
 import java.awt.event.ItemEvent;
@@ -70,6 +70,7 @@ import org.pwss.util.AppTheme;
 import org.pwss.util.ChecksumUtil;
 import org.pwss.util.ConversionUtil;
 import org.pwss.util.ErrorUtil;
+import org.pwss.util.HashDiffDisplay;
 import org.pwss.util.LiveFeedParser;
 import org.pwss.util.LiveFeedUtil;
 import org.pwss.util.MonitoredDirectoryUtil;
@@ -77,8 +78,10 @@ import org.pwss.util.MonitoredDirectoryUtil.DirNotificationStatus;
 import org.pwss.util.OSUtil;
 import org.pwss.util.ScanUtil;
 import org.pwss.util.StringConstants;
+import org.pwss.view.component.ScanSummaryView;
 import org.pwss.view.popup_menu.MonitoredDirectoryPopupFactory;
 import org.pwss.view.popup_menu.listener.MonitoredDirectoryPopupListenerImpl;
+import org.pwss.view.screen.ExportScanScreen;
 import org.pwss.view.screen.HomeScreen;
 import org.pwss.view.screen.NewDirectoryScreen;
 import org.pwss.view.theme.AppIcons;
@@ -135,6 +138,11 @@ public final class HomeController extends BaseController<HomeScreen> {
      * Controller of the "add a monitored directory" dialog, created on first use.
      */
     private NewDirectoryController newDirectoryController;
+
+    /**
+     * Controller of the "export scan results" dialog, created on first use.
+     */
+    private ExportScanController exportScanController;
 
     /**
      * List of all monitored directories.
@@ -258,6 +266,23 @@ public final class HomeController extends BaseController<HomeScreen> {
                 break;
             }
         }
+        // Set up the hash diff display picker
+        screen.getHashDiffDisplayPicker().removeAllItems();
+        for (HashDiffDisplay option : HashDiffDisplay.values()) {
+            screen.getHashDiffDisplayPicker().addItem(option);
+        }
+        screen.getHashDiffDisplayPicker().setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value,
+                    int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof HashDiffDisplay option) {
+                    setText(option.getDisplayName());
+                }
+                return this;
+            }
+        });
+        screen.getHashDiffDisplayPicker().setSelectedItem(AppConfig.getHashDiffDisplay());
         // Setup splash screen checkbox
         screen.getShowSplashScreenCheckBox().addActionListener(e -> {
             if (showSplashScreenSetting != screen.getShowSplashScreenCheckBox().isSelected()) {
@@ -327,7 +352,7 @@ public final class HomeController extends BaseController<HomeScreen> {
                 startPollingScanLiveFeed(false, Collections.emptyList());
             }
         } catch (MonitoredDirectoryGetAllException | ExecutionException | InterruptedException |
-                 JsonProcessingException | GetAllMostRecentScansException | ScanStatusException | GetDiffCountException e) {
+                 JacksonException | GetAllMostRecentScansException | ScanStatusException | GetDiffCountException e) {
             log.error("Error getting data: {}", e.getMessage());
             if (!isHandledByLoginRedirect(e)) {
                 SwingUtilities.invokeLater(() -> screen.showError("Error getting data"));
@@ -348,7 +373,7 @@ public final class HomeController extends BaseController<HomeScreen> {
     private List<Diff> safeGetDiffs(long scanId) {
         try {
             return scanService.getDiffs(scanId, (Integer.MAX_VALUE -1), null, false);
-        } catch (GetScanDiffsException | ExecutionException | InterruptedException | JsonProcessingException e) {
+        } catch (GetScanDiffsException | ExecutionException | InterruptedException | JacksonException e) {
             return List.of();
         }
     }
@@ -370,6 +395,19 @@ public final class HomeController extends BaseController<HomeScreen> {
         if (newDirectoryController.showDialog(screen.getRootPanel())) {
             fetchDataAndRefreshView();
         }
+    }
+
+    /**
+     * Opens the "export scan results" dialog for a monitored directory over the
+     * home window.
+     *
+     * @param directory the directory whose scans can be exported
+     */
+    public void openExportDialog(MonitoredDirectory directory) {
+        if (exportScanController == null) {
+            exportScanController = new ExportScanController(new ExportScanScreen());
+        }
+        exportScanController.showDialog(screen.getRootPanel(), directory);
     }
 
     @Override
@@ -499,6 +537,19 @@ public final class HomeController extends BaseController<HomeScreen> {
                         log.error("Failed to change theme to {}", selectedTheme.getDisplayName());
                     }
                 }
+            }
+        });
+        // Hash diff display: a display preference only. It applies at once to the
+        // diff details and is saved for the next session.
+        screen.getHashDiffDisplayPicker().addItemListener(e -> {
+            if (e.getStateChange() == ItemEvent.SELECTED && e.getItem() instanceof HashDiffDisplay selected
+                    && selected != AppConfig.getHashDiffDisplay()) {
+                if (AppConfig.setHashDiffDisplay(selected)) {
+                    log.debug("Hash diff display changed to {}.", selected.getDisplayName());
+                } else {
+                    log.error("Failed to save hash diff display {} in app config.", selected.getDisplayName());
+                }
+                ScanSummaryView.refreshHashDiffDisplay();
             }
         });
         screen.getRestartButton().addActionListener(e -> {
@@ -804,7 +855,7 @@ public final class HomeController extends BaseController<HomeScreen> {
                 }
             });
         } catch (ExecutionException | InterruptedException | StartFullScanException | StartScanByIdException
-                | JsonProcessingException e) {
+                | JacksonException e) {
             log.debug(StringConstants.SCAN_START_ERROR, e);
             log.error(StringConstants.SCAN_START_ERROR + " {}", e.getMessage());
             if (!isHandledByLoginRedirect(e)) {
@@ -860,7 +911,7 @@ public final class HomeController extends BaseController<HomeScreen> {
                             message = StringConstants.SCAN_COMPLETED_NO_DIFFS;
                         }
                     } catch (GetMostRecentScansException | ExecutionException | InterruptedException
-                            | JsonProcessingException e) {
+                            | JacksonException e) {
                         log.error(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e.getMessage());
                         log.debug(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e);
                         if (!isHandledByLoginRedirect(e)) {
@@ -887,7 +938,7 @@ public final class HomeController extends BaseController<HomeScreen> {
                         context.put("scanId", latestScan.id());
                         NavigationEvents.navigateTo(Screen.SCAN_SUMMARY, context);
                     } catch (GetMostRecentScansException | ExecutionException | InterruptedException
-                            | JsonProcessingException e) {
+                            | JacksonException e) {
                         log.error(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e.getMessage());
                         log.debug(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e);
                         if (!isHandledByLoginRedirect(e)) {
@@ -954,7 +1005,7 @@ public final class HomeController extends BaseController<HomeScreen> {
             SwingWorker<PollResult, Void> worker = new SwingWorker<>() {
                 @Override
                 protected PollResult doInBackground()
-                        throws LiveFeedException, ExecutionException, InterruptedException, JsonProcessingException {
+                        throws LiveFeedException, ExecutionException, InterruptedException, JacksonException {
                     LiveFeedResponse liveFeed = scanService.getLiveFeed();
                     List<ScanLogEntry> entries = liveFeedParser.parse(liveFeed.livefeed(), LocalTime.now());
                     int warnings = LiveFeedUtil.countWarnings(liveFeed.livefeed());
@@ -1031,7 +1082,7 @@ public final class HomeController extends BaseController<HomeScreen> {
             String searchQuery = searchContainingInput ? "%" + query + "%" : query;
             fileResults = scanSummaryService.searchFiles(searchQuery, !descendingOrder);
             refreshView();
-        } catch (FileSearchException | ExecutionException | InterruptedException | JsonProcessingException e) {
+        } catch (FileSearchException | ExecutionException | InterruptedException | JacksonException e) {
             log.error("Error when searching for files: {}", e.getMessage());
             log.debug("Debug File Search Exception", e);
             if (!isHandledByLoginRedirect(e)) {
@@ -1090,7 +1141,7 @@ public final class HomeController extends BaseController<HomeScreen> {
         new SwingWorker<List<File>, Void>() {
             @Override
             protected List<File> doInBackground() throws ChecksumSearchException, ExecutionException,
-                    InterruptedException, JsonProcessingException {
+                    InterruptedException {
                 return scanSummaryService.searchFilesByChecksum(checksum.hash(), searchMode, algorithm);
             }
 
@@ -1127,7 +1178,7 @@ public final class HomeController extends BaseController<HomeScreen> {
         try {
             checksumFileSummaries = scanSummaryService.getSummaryForFile(file.id());
             refreshView();
-        } catch (GetSummaryForFileException | ExecutionException | InterruptedException | JsonProcessingException e) {
+        } catch (GetSummaryForFileException | ExecutionException | InterruptedException | JacksonException e) {
             log.error("Error when getting summaries for a file: {}", e.getMessage());
             log.debug("Debug Getting Summaries for a file Exception", e);
             if (!isHandledByLoginRedirect(e)) {
@@ -1147,7 +1198,7 @@ public final class HomeController extends BaseController<HomeScreen> {
         try {
             fileSummaries = scanSummaryService.getSummaryForFile(file.id());
             refreshView();
-        } catch (GetSummaryForFileException | ExecutionException | InterruptedException | JsonProcessingException e) {
+        } catch (GetSummaryForFileException | ExecutionException | InterruptedException | JacksonException e) {
             log.error("Error when getting summaries for a file: {}", e.getMessage());
             log.debug("Debug Getting Summaries for a file Exception", e);
             if (!isHandledByLoginRedirect(e)) {

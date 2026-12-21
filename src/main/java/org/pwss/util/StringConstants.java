@@ -83,5 +83,44 @@ public final class StringConstants {
 
     // File search related strings
     public static final String FILE_SEARCH_RESULTS_PREFIX = "Results: ";
+
     public static final String CHECKSUM_SEARCH_RUNNING = "Searching...";
+
+    // Export scan results related strings
+    public static final String GENERIC_CLOSE = "Close";
+    public static final String MON_DIR_POPUP_EXPORT_SCAN = "Export scan results…";
+    public static final String MON_DIR_POPUP_EXPORT_SCAN_NO_BASELINE = "This directory has no scans to export yet.";
+    public static final int EXPORT_RECENT_COUNT = 10;
+    public static final String EXPORT_TITLE = "Export scan results";
+    public static final String EXPORT_SECTION_SCAN = "Choose a scan";
+    public static final String EXPORT_SECTION_FORMAT = "Choose a format";
+    public static final String EXPORT_SECTION_DESTINATION = "Save to";
+    public static final String EXPORT_MODE_RECENT = "Most recent";
+    public static final String EXPORT_MODE_RANGE = "By date";
+    public static final String EXPORT_RECENT_HINT = "The " + EXPORT_RECENT_COUNT + " newest scans of this directory.";
+    public static final String EXPORT_FROM = "From";
+    public static final String EXPORT_TO = "to";
+    public static final String EXPORT_FIND_SCANS = "Find scans";
+    public static final String EXPORT_RECOMMENDED = "(recommended)";
+    public static final String EXPORT_BROWSE = "Browse...";
+    public static final String EXPORT_OPEN_AFTER = "Open the file when the export is done";
+    public static final String EXPORT_BUTTON = "Export";
+    public static final String EXPORT_EXPORTING = "Exporting…";
+    public static final String EXPORT_LOADING_SCANS = "Loading scans…";
+    public static final String EXPORT_NO_SCANS = "No scans found for this directory.";
+    public static final String EXPORT_NO_SCANS_IN_RANGE = "No scans found between %s and %s.";
+    public static final String EXPORT_SHOWING_RECENT = "Showing the %d most recent scans.";
+    public static final String EXPORT_SHOWING_RECENT_FEWER = "This directory has %d scan(s).";
+    public static final String EXPORT_SHOWING_RANGE = "%d scan(s) between %s and %s.";
+    public static final String EXPORT_INCOMPLETE_SUFFIX = " Only the newest %,d scans of all directories were searched; older scans are not shown.";
+    public static final String EXPORT_INVALID_RANGE = "The start date must be on or before the end date.";
+    public static final String EXPORT_SELECT_SCAN = "Select a scan to export.";
+    public static final String EXPORT_SELECT_DESTINATION = "Choose where to save the file.";
+    public static final String EXPORT_CHOOSER_TITLE = "Export scan results as %s";
+    public static final String EXPORT_OVERWRITE_CONFIRM = "\"%s\" already exists.\nDo you want to replace it?";
+    public static final String EXPORT_SUCCESS = "Scan #%d exported: %,d files (%,d changed, %,d unchanged).\n\nSaved to:\n%s";
+    public static final String EXPORT_ERROR_PREFIX = "The export failed: ";
+    public static final String EXPORT_LOAD_ERROR_PREFIX = "Could not load scans: ";
+    public static final String EXPORT_OPEN_ERROR = "The file was exported, but it could not be opened automatically.";
+
 }

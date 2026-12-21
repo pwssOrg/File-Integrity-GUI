@@ -1,7 +1,8 @@
 package org.pwss.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import org.pwss.util.JsonMapperProvider;
 import java.net.http.HttpResponse;
 import java.util.Collections;
 import java.util.List;
@@ -42,7 +43,7 @@ public class ScanService {
     private final ObjectMapper objectMapper;
 
     public ScanService() {
-        this.objectMapper = new ObjectMapper();
+        this.objectMapper = JsonMapperProvider.get();
     }
 
     /**
@@ -54,7 +55,7 @@ public class ScanService {
      * @throws ExecutionException    If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException  If the thread executing the request is interrupted.
      */
-    public boolean startScan(long maxHashExtractionFileSize) throws StartFullScanException, ExecutionException, InterruptedException, JsonProcessingException {
+    public boolean startScan(long maxHashExtractionFileSize) throws StartFullScanException, ExecutionException, InterruptedException, JacksonException {
         String body = objectMapper.writeValueAsString(new StartScanAllRequest(maxHashExtractionFileSize));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.START_SCAN, body);
 
@@ -80,9 +81,9 @@ public class ScanService {
      * @throws StartScanByIdException  If the scan start attempt fails due to various reasons such as invalid credentials, monitored directory not found, monitored directory inactive, scan already running, or server error.
      * @throws ExecutionException      If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException    If the thread executing the request is interrupted.
-     * @throws JsonProcessingException If an error occurs while serializing the start scan request to JSON.
+     * @throws JacksonException If an error occurs while serializing the start scan request to JSON.
      */
-    public boolean startScanById(long id, long maxHashExtractionFileSize) throws StartScanByIdException, ExecutionException, InterruptedException, JsonProcessingException {
+    public boolean startScanById(long id, long maxHashExtractionFileSize) throws StartScanByIdException, ExecutionException, InterruptedException, JacksonException {
         String body = objectMapper.writeValueAsString(new StartSingleScanRequest(id, maxHashExtractionFileSize));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.START_SCAN_ID, body);
 
@@ -128,9 +129,9 @@ public class ScanService {
      * @throws LiveFeedException       If the attempt to retrieve the live feed fails due to various reasons such as invalid credentials or server error.
      * @throws ExecutionException      If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException    If the thread executing the request is interrupted.
-     * @throws JsonProcessingException If an error occurs while processing JSON data.
+     * @throws JacksonException If an error occurs while processing JSON data.
      */
-    public LiveFeedResponse getLiveFeed() throws LiveFeedException, ExecutionException, InterruptedException, JsonProcessingException {
+    public LiveFeedResponse getLiveFeed() throws LiveFeedException, ExecutionException, InterruptedException, JacksonException {
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.LIVE_FEED, null);
 
         return switch (response.statusCode()) {
@@ -172,9 +173,9 @@ public class ScanService {
      * @throws GetMostRecentScansException If the attempt to retrieve the most recent scans fails due to various reasons such as invalid credentials, no active monitored directories, or server error.
      * @throws ExecutionException          If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException        If the thread executing the request is interrupted.
-     * @throws JsonProcessingException     If an error occurs while processing JSON data.
+     * @throws JacksonException     If an error occurs while processing JSON data.
      */
-    public List<Scan> getMostRecentScans(long nrOfScans) throws GetMostRecentScansException, ExecutionException, InterruptedException, JsonProcessingException {
+    public List<Scan> getMostRecentScans(long nrOfScans) throws GetMostRecentScansException, ExecutionException, InterruptedException, JacksonException {
         String body = objectMapper.writeValueAsString(new GetMostRecentScansRequest(nrOfScans));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.MOST_RECENT_SCANS, body);
 
@@ -194,9 +195,9 @@ public class ScanService {
      * @throws GetAllMostRecentScansException If the attempt to retrieve the most recent scans fails due to various reasons such as invalid credentials, no active monitored directories, or server error.
      * @throws ExecutionException             If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException           If the thread executing the request is interrupted.
-     * @throws JsonProcessingException        If an error occurs while processing JSON data.
+     * @throws JacksonException        If an error occurs while processing JSON data.
      */
-    public List<Scan> getMostRecentScansAll() throws GetAllMostRecentScansException, ExecutionException, InterruptedException, JsonProcessingException {
+    public List<Scan> getMostRecentScansAll() throws GetAllMostRecentScansException, ExecutionException, InterruptedException, JacksonException {
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.MOST_RECENT_SCANS_ALL, null);
 
         return switch (response.statusCode()) {
@@ -219,9 +220,9 @@ public class ScanService {
      * @throws GetScanDiffsException If the attempt to retrieve the scan diffs fails due to various reasons such as invalid credentials or server error.
      * @throws ExecutionException   If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException If the thread executing the request is interrupted.
-     * @throws JsonProcessingException If an error occurs while processing JSON data.
+     * @throws JacksonException If an error occurs while processing JSON data.
      */
-    public List<Diff> getDiffs(long scanId, long limit, String sortField, boolean ascending) throws GetScanDiffsException, ExecutionException, InterruptedException, JsonProcessingException {
+    public List<Diff> getDiffs(long scanId, long limit, String sortField, boolean ascending) throws GetScanDiffsException, ExecutionException, InterruptedException, JacksonException {
         String body = objectMapper.writeValueAsString(new GetScanDiffsRequest(scanId, limit, sortField, ascending));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.SCAN_DIFFS, body);
 
@@ -242,9 +243,9 @@ public class ScanService {
      * @throws GetDiffCountException If the attempt to retrieve the scan diffs count fails due to various reasons such as invalid credentials, scan not found, or server error.
      * @throws ExecutionException   If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException If the thread executing the request is interrupted.
-     * @throws JsonProcessingException If an error occurs while processing JSON data.
+     * @throws JacksonException If an error occurs while processing JSON data.
      */
-    public Integer getScanDiffsCount(long scanId) throws JsonProcessingException, ExecutionException, InterruptedException, GetDiffCountException {
+    public Integer getScanDiffsCount(long scanId) throws JacksonException, ExecutionException, InterruptedException, GetDiffCountException {
       String body = objectMapper.writeValueAsString(new ScanDiffsCountRequest(scanId));
       HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.DIFF_COUNT, body);
 

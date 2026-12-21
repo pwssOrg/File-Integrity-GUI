@@ -1,7 +1,8 @@
 package org.pwss.service.network;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
+import tools.jackson.databind.ObjectMapper;
+import org.pwss.util.JsonMapperProvider;
+import tools.jackson.core.JacksonException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -69,7 +70,7 @@ public class PwssHttpClient {
     private Session session;
 
     private PwssHttpClient() {
-        this.objectMapper = new ObjectMapper();
+        this.objectMapper = JsonMapperProvider.get();
         try {
             this.client = HttpClient.newBuilder()
                     .connectTimeout(Duration.ofSeconds(TIMEOUT_SECONDS))
@@ -182,7 +183,7 @@ public class PwssHttpClient {
                     try {
                         T parsed = objectMapper.readValue(response.body(), clazz);
                         return CompletableFuture.completedFuture(parsed);
-                    } catch (IOException e) {
+                    } catch (JacksonException e) {
                         // JSON parsing / mapping issue
                         return CompletableFuture.failedFuture(e);
                     } catch (Exception e) {
