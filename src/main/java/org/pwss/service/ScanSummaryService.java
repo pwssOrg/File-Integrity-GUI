@@ -39,6 +39,10 @@ public class ScanSummaryService {
      */
     private final ObjectMapper objectMapper;
 
+    /**
+     * Constructs a new {@code ScanSummaryService} using the shared {@link ObjectMapper}
+     * provided by {@link JsonMapperProvider}.
+     */
     public ScanSummaryService() {
         this.objectMapper = JsonMapperProvider.get();
     }
