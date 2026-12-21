@@ -84,6 +84,8 @@ public final class StringConstants {
     // File search related strings
     public static final String FILE_SEARCH_RESULTS_PREFIX = "Results: ";
 
+    public static final String CHECKSUM_SEARCH_RUNNING = "Searching...";
+
     // Export scan results related strings
     public static final String GENERIC_CLOSE = "Close";
     public static final String MON_DIR_POPUP_EXPORT_SCAN = "Export scan results…";
@@ -120,4 +122,5 @@ public final class StringConstants {
     public static final String EXPORT_ERROR_PREFIX = "The export failed: ";
     public static final String EXPORT_LOAD_ERROR_PREFIX = "Could not load scans: ";
     public static final String EXPORT_OPEN_ERROR = "The file was exported, but it could not be opened automatically.";
+
 }

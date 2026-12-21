@@ -36,7 +36,7 @@ public final class AppIcons {
      */
     public enum Glyph {
         HOME, SCAN, FILES, WARNING, SETTINGS, LIST, PLUS, PLAY, STOP, BACK, FOLDER, FILE, RESTART, TRASH, CHECK,
-        SKIP, INFO, COPY, CLOCK
+        SKIP, INFO, COPY, CLOCK, HASH
     }
 
     /**
@@ -425,6 +425,13 @@ public final class AppIcons {
                     hands.lineTo(12, 12);
                     hands.lineTo(15.5, 14);
                     g.draw(hands);
+                }
+                case HASH -> {
+                    // A slanted '#', the usual sign for a checksum
+                    g.draw(new Line2D.Double(10, 3.5, 7.5, 20.5));
+                    g.draw(new Line2D.Double(16.5, 3.5, 14, 20.5));
+                    g.draw(new Line2D.Double(4.5, 9, 20, 9));
+                    g.draw(new Line2D.Double(4, 15, 19.5, 15));
                 }
             }
         }

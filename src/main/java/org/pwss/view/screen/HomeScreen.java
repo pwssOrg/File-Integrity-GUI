@@ -8,7 +8,9 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Insets;
 import java.util.Locale;
+import java.util.Map;
 import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -17,6 +19,7 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
+import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JSeparator;
 import javax.swing.JSlider;
@@ -30,6 +33,7 @@ import javax.swing.SwingConstants;
 import javax.swing.plaf.FontUIResource;
 import javax.swing.text.StyleContext;
 import org.pwss.app_settings.AppConfig;
+import org.pwss.model.checksum.HashAlgorithm;
 import org.pwss.model.entity.MonitoredDirectory;
 import org.pwss.util.AppTheme;
 import org.pwss.util.HashDiffDisplay;
@@ -271,6 +275,82 @@ public class HomeScreen extends BaseScreen {
      * Label to display the count of differences (diffs) detected.
      */
     private JLabel diffsCountLabel;
+
+    /**
+     * Panel representing the checksum search tab of the application.
+     */
+    private JPanel checksumTab;
+
+    /**
+     * Search field for the checksum to search for.
+     */
+    private JTextField checksumSearchField;
+
+    /**
+     * Radio button to search the checksum among all hash algorithms (slower).
+     */
+    private JRadioButton searchAllHashesRadioButton;
+
+    /**
+     * Radio button to search the checksum among SHA-256 hashes only.
+     */
+    private JRadioButton sha256RadioButton;
+
+    /**
+     * Radio button to search the checksum among SHA-3 hashes only.
+     */
+    private JRadioButton sha3RadioButton;
+
+    /**
+     * Radio button to search the checksum among BLAKE2b hashes only.
+     */
+    private JRadioButton blake2bRadioButton;
+
+    /**
+     * Label explaining how the checksum search works.
+     */
+    private JLabel checksumHelpLabel;
+
+    /**
+     * Label to display the count of checksum search results.
+     */
+    private JLabel checksumResultCount;
+
+    /**
+     * Table for displaying the files that match the searched checksum.
+     */
+    private JTable checksumFilesTable;
+
+    /**
+     * Table for displaying a summary of the scans of the selected matching file.
+     */
+    private JTable checksumFileSummaryTable;
+
+    /**
+     * Text pane for scan summary details on the checksum tab; replaced by
+     * {@link #checksumSummaryView}.
+     */
+    private JTextPane checksumSummaryDetails;
+
+    /**
+     * Card view replacing the designer's checksum scan summary text pane.
+     */
+    private final ScanSummaryView checksumSummaryView = new ScanSummaryView();
+
+    /**
+     * The radio button for each hash algorithm that can be searched on its own.
+     */
+    private Map<HashAlgorithm, JRadioButton> hashAlgorithmRadioButtons;
+
+    /**
+     * The home page, as shown in the tabbed pane.
+     */
+    private JComponent homePage;
+
+    /**
+     * The recent diffs page, as shown in the tabbed pane.
+     */
+    private JComponent recentDiffsPage;
 
     @Override
     public String getScreenName() {
@@ -565,6 +645,124 @@ public class HomeScreen extends BaseScreen {
     }
 
     /**
+     * Returns the checksum search field.
+     *
+     * @return JTextField for the checksum to search for.
+     */
+    public JTextField getChecksumSearchField() {
+        return checksumSearchField;
+    }
+
+    /**
+     * Returns the radio button that searches the checksum among all hash
+     * algorithms.
+     *
+     * @return JRadioButton representing the "Search all hashes" option.
+     */
+    public JRadioButton getSearchAllHashesRadioButton() {
+        return searchAllHashesRadioButton;
+    }
+
+    /**
+     * Returns the radio buttons that search the checksum among one hash algorithm
+     * only.
+     *
+     * @return the radio button for each hash algorithm
+     */
+    public Map<HashAlgorithm, JRadioButton> getHashAlgorithmRadioButtons() {
+        return hashAlgorithmRadioButtons;
+    }
+
+    /**
+     * Returns the hash algorithm whose radio button is selected.
+     *
+     * @return the selected algorithm, or null if "Search all hashes" is selected
+     */
+    public HashAlgorithm getSelectedHashAlgorithm() {
+        return hashAlgorithmRadioButtons.entrySet().stream()
+                .filter(e -> e.getValue().isSelected())
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * Selects the radio button of a hash algorithm.
+     *
+     * @param algorithm the algorithm to search
+     */
+    public void selectHashAlgorithm(HashAlgorithm algorithm) {
+        hashAlgorithmRadioButtons.get(algorithm).setSelected(true);
+    }
+
+    /**
+     * Enables or disables the checksum search field and options, for example
+     * while a search is running.
+     *
+     * @param enabled true to let the user search
+     */
+    public void setChecksumSearchEnabled(boolean enabled) {
+        checksumSearchField.setEnabled(enabled);
+        searchAllHashesRadioButton.setEnabled(enabled);
+        hashAlgorithmRadioButtons.values().forEach(button -> button.setEnabled(enabled));
+    }
+
+    /**
+     * Returns the label displaying the count of checksum search results.
+     *
+     * @return JLabel representing the checksum search result count.
+     */
+    public JLabel getChecksumResultCount() {
+        return checksumResultCount;
+    }
+
+    /**
+     * Returns the table displaying the files that match the searched checksum.
+     *
+     * @return JTable listing matching files.
+     */
+    public JTable getChecksumFilesTable() {
+        return checksumFilesTable;
+    }
+
+    /**
+     * Returns the table displaying a summary of the scans of the selected
+     * matching file.
+     *
+     * @return JTable showing file scan summaries on the checksum tab.
+     */
+    public JTable getChecksumFileScanSummaryTable() {
+        return checksumFileSummaryTable;
+    }
+
+    /**
+     * Returns the view displaying scan summary details on the checksum tab.
+     *
+     * @return the scan summary view of the checksum tab
+     */
+    public ScanSummaryView getChecksumScanSummaryDetails() {
+        return checksumSummaryView;
+    }
+
+    /**
+     * Shows the home page.
+     */
+    public void showHomePage() {
+        if (homePage != null) {
+            tabbedPane.setSelectedComponent(homePage);
+        }
+    }
+
+    /**
+     * Shows the recent diffs page.
+     */
+    public void showRecentDiffsPage() {
+        if (recentDiffsPage != null) {
+            tabbedPane.setSelectedComponent(recentDiffsPage);
+        }
+    }
+
+    /**
      * Creates the home screen and applies the application styling on top of the
      * designer generated layout.
      */
@@ -607,13 +805,15 @@ public class HomeScreen extends BaseScreen {
         tabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_LEADING_COMPONENT, brand);
 
         // ---- Pages ----
-        setUpPage(homeTab, "Home", AppIcons.Glyph.HOME, Palette.BLUE,
+        homePage = setUpPage(homeTab, "Home", AppIcons.Glyph.HOME, Palette.BLUE,
                 "Recent activity and the state of your monitored directories.", newDirectoryButton);
         setUpPage(scanTab, "Scan", AppIcons.Glyph.SCAN, Palette.TEAL,
                 "Run integrity scans and follow their progress live.", scanButton);
         setUpPage(filesTab, "Files", AppIcons.Glyph.FILES, Palette.VIOLET,
                 "Search scanned files and review their scan history.");
-        setUpPage(recentDiffsTab, "Recent diffs", AppIcons.Glyph.WARNING, Palette.ORANGE,
+        setUpPage(checksumTab, "Checksum", AppIcons.Glyph.HASH, Palette.TEAL,
+                "Find every scanned file whose content matches a checksum.");
+        recentDiffsPage = setUpPage(recentDiffsTab, "Recent diffs", AppIcons.Glyph.WARNING, Palette.ORANGE,
                 "Files whose contents no longer match their baseline.");
         setUpPage(settingsTab, "Settings", AppIcons.Glyph.SETTINGS, Palette.PINK,
                 "Appearance, scan limits and quarantined files.");
@@ -653,6 +853,7 @@ public class HomeScreen extends BaseScreen {
                 AppIcons.of(AppIcons.Glyph.SCAN));
         fileSearchField.putClientProperty(FlatClientProperties.TEXT_FIELD_SHOW_CLEAR_BUTTON, true);
         UiStyle.styleClass(searchResultCount, UiStyle.MUTED);
+        styleChecksumSearch();
         UiStyle.styleClass(diffsCountLabel, UiStyle.MUTED);
         UiStyle.styleClass(maxHashExtractionFileSizeValueLabel, UiStyle.MUTED);
         UiStyle.findLabel(settingsTab, "© 2026 PWSS ORG").ifPresent(l -> UiStyle.styleClass(l, UiStyle.MUTED));
@@ -667,8 +868,40 @@ public class HomeScreen extends BaseScreen {
                 .ifPresent(scanSummaryView::installIn);
         UiStyle.find(rootPanel, JScrollPane.class, s -> s.getViewport().getView() == diffDetails)
                 .ifPresent(diffView::installIn);
+        UiStyle.find(rootPanel, JScrollPane.class, s -> s.getViewport().getView() == checksumSummaryDetails)
+                .ifPresent(checksumSummaryView::installIn);
         liveFeedDiffCount.setVisible(false);
         clearFeedButton.setText("Clear log");
+    }
+
+    /**
+     * Sets up the checksum search options: the field placeholder, the help text
+     * and a tooltip for every search option.
+     */
+    private void styleChecksumSearch() {
+        hashAlgorithmRadioButtons = Map.of(
+                HashAlgorithm.SHA256, sha256RadioButton,
+                HashAlgorithm.SHA3, sha3RadioButton,
+                HashAlgorithm.BLAKE2B, blake2bRadioButton);
+
+        checksumSearchField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT,
+                "Paste a checksum and press Enter, e.g. sha256:F1426DB2...");
+        checksumSearchField.putClientProperty(FlatClientProperties.TEXT_FIELD_LEADING_ICON,
+                AppIcons.of(AppIcons.Glyph.HASH));
+        checksumSearchField.putClientProperty(FlatClientProperties.TEXT_FIELD_SHOW_CLEAR_BUTTON, true);
+
+        searchAllHashesRadioButton.setToolTipText(
+                "Compare the checksum with the SHA-256, SHA-3 and BLAKE2b hash of every file. "
+                        + "Use it when you do not know the algorithm; it takes longer.");
+        hashAlgorithmRadioButtons.forEach((algorithm, button) -> button.setToolTipText(
+                "Compare the checksum with the " + algorithm.getDisplayName() + " hash of every file only (faster)."));
+
+        checksumHelpLabel.setText("<html>Finds files with identical content under any name, or checks a known (e.g. malicious) hash."
+                + "<br>Copy a checksum from a file's scan details on the Files page, or paste one from elsewhere."
+                + "<br>A specific hash is fast. Not sure of the algorithm? Search all hashes."
+                + " A prefix such as <b>sha3:</b>, or the checksum's length, picks it when it can.</html>");
+        UiStyle.styleClass(checksumHelpLabel, UiStyle.MUTED);
+        UiStyle.styleClass(checksumResultCount, UiStyle.MUTED);
     }
 
     /**
@@ -681,12 +914,14 @@ public class HomeScreen extends BaseScreen {
      * @param hue      the page colour, one of the {@link Palette} hues
      * @param subtitle a one-line description of the page
      * @param actions  the main actions of the page, shown in its header
+     * @return the page now shown in the tabbed pane, or null if the tab was not
+     *         found
      */
-    private void setUpPage(JPanel tab, String title, AppIcons.Glyph glyph, int hue, String subtitle,
+    private JComponent setUpPage(JPanel tab, String title, AppIcons.Glyph glyph, int hue, String subtitle,
             JComponent... actions) {
         int index = tabbedPane.indexOfComponent(tab);
         if (index < 0) {
-            return;
+            return null;
         }
         // Swap in an empty page first: moving the tab content to a new parent
         // while it still belongs to the tabbed pane would remove the whole tab.
@@ -695,6 +930,7 @@ public class HomeScreen extends BaseScreen {
         UiStyle.fillPage(page, title, subtitle, tab, null, glyph, () -> Palette.hue(hue), actions);
         tabbedPane.setTitleAt(index, title);
         tabbedPane.setIconAt(index, AppIcons.tile(glyph, () -> Palette.hue(hue), 28));
+        return page;
     }
 
     /**
@@ -855,6 +1091,64 @@ public class HomeScreen extends BaseScreen {
         searchResultCount = new JLabel();
         searchResultCount.setText("");
         panel4.add(searchResultCount, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        checksumTab = new JPanel();
+        checksumTab.setLayout(new GridLayoutManager(2, 1, new Insets(10, 10, 10, 10), -1, -1));
+        tabbedPane.addTab("#\uFE0F\u20E3 Checksum", checksumTab);
+        final JSplitPane splitPane6 = new JSplitPane();
+        checksumTab.add(splitPane6, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, new Dimension(200, 200), null, 0, false));
+        final JScrollPane scrollPane10 = new JScrollPane();
+        splitPane6.setLeftComponent(scrollPane10);
+        checksumFilesTable = new JTable();
+        scrollPane10.setViewportView(checksumFilesTable);
+        final JPanel panel8 = new JPanel();
+        panel8.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
+        splitPane6.setRightComponent(panel8);
+        final JSplitPane splitPane7 = new JSplitPane();
+        splitPane7.setOrientation(0);
+        panel8.add(splitPane7, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, new Dimension(200, 200), null, 0, false));
+        final JScrollPane scrollPane11 = new JScrollPane();
+        splitPane7.setLeftComponent(scrollPane11);
+        checksumFileSummaryTable = new JTable();
+        scrollPane11.setViewportView(checksumFileSummaryTable);
+        final JScrollPane scrollPane12 = new JScrollPane();
+        splitPane7.setRightComponent(scrollPane12);
+        checksumSummaryDetails = new JTextPane();
+        checksumSummaryDetails.setEditable(false);
+        scrollPane12.setViewportView(checksumSummaryDetails);
+        final JPanel panel9 = new JPanel();
+        panel9.setLayout(new GridLayoutManager(6, 1, new Insets(0, 0, 0, 0), -1, -1));
+        checksumTab.add(panel9, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_NORTH, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, true));
+        final JLabel label12 = new JLabel();
+        label12.setText("Search for checksum");
+        panel9.add(label12, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        checksumSearchField = new JTextField();
+        panel9.add(checksumSearchField, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null, new Dimension(150, -1), null, 0, false));
+        searchAllHashesRadioButton = new JRadioButton();
+        searchAllHashesRadioButton.setText("Search all hashes (slower)");
+        panel9.add(searchAllHashesRadioButton, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final JPanel panel10 = new JPanel();
+        panel10.setLayout(new GridLayoutManager(1, 5, new Insets(0, 0, 0, 0), -1, -1));
+        panel9.add(panel10, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        final JLabel label13 = new JLabel();
+        label13.setText("Search specific hash (faster):");
+        panel10.add(label13, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        sha256RadioButton = new JRadioButton();
+        sha256RadioButton.setText("SHA-256");
+        panel10.add(sha256RadioButton, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        sha3RadioButton = new JRadioButton();
+        sha3RadioButton.setText("SHA-3");
+        panel10.add(sha3RadioButton, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        blake2bRadioButton = new JRadioButton();
+        blake2bRadioButton.setText("BLAKE2b");
+        panel10.add(blake2bRadioButton, new GridConstraints(0, 3, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final Spacer spacer2 = new Spacer();
+        panel10.add(spacer2, new GridConstraints(0, 4, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        checksumHelpLabel = new JLabel();
+        checksumHelpLabel.setText("");
+        panel9.add(checksumHelpLabel, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        checksumResultCount = new JLabel();
+        checksumResultCount.setText("");
+        panel9.add(checksumResultCount, new GridConstraints(5, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         recentDiffsTab = new JPanel();
         recentDiffsTab.setLayout(new GridLayoutManager(3, 1, new Insets(10, 10, 10, 10), -1, -1));
         tabbedPane.addTab("⚠\uFE0F Recent diffs", recentDiffsTab);
@@ -930,7 +1224,7 @@ public class HomeScreen extends BaseScreen {
         panel6.add(maxHashExtractionFileSizeUnlimitedCheckbox, new GridConstraints(5, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JSeparator separator2 = new JSeparator();
         panel6.add(separator2, new GridConstraints(6, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
-        final JLabel label12 = new JLabel();
+        
         label12.setText("Hash diff display");
         label12.setToolTipText("Which hash differences are shown when a file that failed its integrity check is selected");
         panel6.add(label12, new GridConstraints(7, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
@@ -961,6 +1255,12 @@ public class HomeScreen extends BaseScreen {
         scanProgressLabel = new JLabel();
         scanProgressLabel.setText("Scan in progress");
         scanProgressContainer.add(scanProgressLabel, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        ButtonGroup buttonGroup;
+        buttonGroup = new ButtonGroup();
+        buttonGroup.add(searchAllHashesRadioButton);
+        buttonGroup.add(sha256RadioButton);
+        buttonGroup.add(sha3RadioButton);
+        buttonGroup.add(blake2bRadioButton);
     }
 
     /**

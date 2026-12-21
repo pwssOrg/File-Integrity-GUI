@@ -96,6 +96,10 @@ public enum Endpoint {
      */
     SUMMARY_FILE_SEARCH(HTTP_Method.POST, A.BASE_URL + A.SCAN_SUMMARY + "file/search"),
     /**
+     * Endpoint for searching files based on a checksum.
+     */
+    SUMMARY_FILE_SEARCH_CHECKSUM(HTTP_Method.POST, A.BASE_URL + A.SCAN_SUMMARY + "file/search/checksum"),
+    /**
      * Endpoint for retrieving the most recent scan summary.
      */
     SUMMARY_MOST_RECENT_SCAN(HTTP_Method.POST, A.BASE_URL + A.SCAN_SUMMARY + "most-recent"),
