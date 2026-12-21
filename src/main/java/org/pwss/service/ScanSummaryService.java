@@ -1,11 +1,5 @@
 package org.pwss.service;
 
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
-import org.pwss.util.JsonMapperProvider;
-import java.net.http.HttpResponse;
-import java.util.List;
-import java.util.concurrent.ExecutionException;
 import org.pwss.exception.PWSSbaseException;
 import org.pwss.exception.scan_summary.ChecksumSearchException;
 import org.pwss.exception.scan_summary.FileSearchException;
@@ -22,6 +16,13 @@ import org.pwss.model.request.scan_summary.GetSummaryForScanRequest;
 import org.pwss.model.request.scan_summary.SearchFilesByChecksumRequest;
 import org.pwss.service.network.Endpoint;
 import org.pwss.service.network.PwssHttpClient;
+import org.pwss.util.JsonMapperProvider;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+
+import java.net.http.HttpResponse;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
 
 /**
  * The `ScanSummaryService` class sends requests to the backend and maps the HTTP status
@@ -49,9 +50,9 @@ public class ScanSummaryService {
      * @throws GetMostRecentSummaryException If the attempt to retrieve the most recent scan summary fails due to various reasons such as invalid credentials, no scan summaries found, or server error.
      * @throws ExecutionException            If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException          If the thread executing the request is interrupted.
-     * @throws JacksonException       If an error occurs while processing JSON data.
+     * @throws JacksonException              If an error occurs while processing JSON data.
      */
-    public List<ScanSummary> getMostRecentSummary() throws GetMostRecentSummaryException, ExecutionException, InterruptedException, JacksonException {
+    public List<ScanSummary> getMostRecentSummary() throws GetMostRecentSummaryException, ExecutionException, InterruptedException {
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.SUMMARY_MOST_RECENT_SCAN, null);
 
         return switch (response.statusCode()) {
@@ -74,9 +75,9 @@ public class ScanSummaryService {
      * @throws GetSummaryForFileException If the attempt to retrieve scan summaries for the specified file fails due to various reasons such as invalid credentials, no scan summaries found, invalid file ID, or server error.
      * @throws ExecutionException         If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException       If the thread executing the request is interrupted.
-     * @throws JacksonException    If an error occurs while processing JSON data.
+     * @throws JacksonException           If an error occurs while processing JSON data.
      */
-    public List<ScanSummary> getSummaryForFile(long fileId) throws GetSummaryForFileException, ExecutionException, InterruptedException, JacksonException {
+    public List<ScanSummary> getSummaryForFile(long fileId) throws GetSummaryForFileException, ExecutionException, InterruptedException {
         String body = objectMapper.writeValueAsString(new GetSummaryForFileRequest(fileId));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.SUMMARY_FILE, body);
 
@@ -100,12 +101,12 @@ public class ScanSummaryService {
      * @param queryString The search query string used to find files.
      * @param ascending   A boolean indicating whether the search results should be sorted in ascending order.
      * @return A list of File objects that match the search criteria if the request is successful.
-     * @throws FileSearchException If the attempt to search for files fails due to various reasons such as invalid credentials, invalid search parameters, or server error.
-     * @throws ExecutionException      If an error occurs during the asynchronous execution of the request.
-     * @throws InterruptedException    If the thread executing the request is interrupted.
-     * @throws JacksonException If an error occurs while processing JSON data.
+     * @throws FileSearchException  If the attempt to search for files fails due to various reasons such as invalid credentials, invalid search parameters, or server error.
+     * @throws ExecutionException   If an error occurs during the asynchronous execution of the request.
+     * @throws InterruptedException If the thread executing the request is interrupted.
+     * @throws JacksonException     If an error occurs while processing JSON data.
      */
-    public List<File> searchFiles(String queryString, boolean ascending) throws FileSearchException, ExecutionException, InterruptedException, JacksonException {
+    public List<File> searchFiles(String queryString, boolean ascending) throws FileSearchException, ExecutionException, InterruptedException {
         String body = objectMapper.writeValueAsString(new GetFilesSearchRequest(queryString, 1000, "basename", ascending));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.SUMMARY_FILE_SEARCH, body);
 
@@ -136,7 +137,7 @@ public class ScanSummaryService {
      *                                 the user is not authorized or the server failed.
      * @throws ExecutionException      If an error occurs during the asynchronous execution of the request.
      * @throws InterruptedException    If the thread executing the request is interrupted.
-     * @throws JsonProcessingException If an error occurs while processing JSON data.
+     * @throws JacksonException        If an error occurs while processing JSON data.
      */
     public List<File> searchFilesByChecksum(String checksum, ChecksumSearchMode searchMode, HashAlgorithm algorithm)
             throws ChecksumSearchException, ExecutionException, InterruptedException {
@@ -159,12 +160,23 @@ public class ScanSummaryService {
             }
             case 500 ->
                     throw new ChecksumSearchException("Checksum search failed: An error occurred on the server while attempting to search for files.");
-            default -> throw new ChecksumSearchException("Checksum search failed: Unexpected response from the server (" + response.statusCode() + ").");
+            default ->
+                    throw new ChecksumSearchException("Checksum search failed: Unexpected response from the server (" + response.statusCode() + ").");
         };
     }
 
 
-    public List<ScanSummary> getScanSummaryForScan(long scanId) throws GetSummaryForScanException, ExecutionException, InterruptedException, JacksonException {
+    /**
+     * Retrieves the scan summaries associated with the specified scan ID.
+     *
+     * @param scanId The ID of the scan for which to retrieve summaries.
+     * @return A list of {@link ScanSummary} objects associated with the specified scan.
+     * @throws GetSummaryForScanException If the scan ID is invalid, the user is not authorized,no scan summaries are found, or the server fails to retrieve the summaries.
+     * @throws ExecutionException         If an error occurs during request execution.
+     * @throws InterruptedException       If the request execution is interrupted.
+     * @throws JacksonException           If an error occurs while serializing the request or deserializing the response.
+     */
+    public List<ScanSummary> getScanSummaryForScan(long scanId) throws GetSummaryForScanException, ExecutionException, InterruptedException {
 
         String body = objectMapper.writeValueAsString(new GetSummaryForScanRequest(scanId));
         HttpResponse<String> response = PwssHttpClient.getInstance().request(Endpoint.SUMMARY_SCAN, body);
