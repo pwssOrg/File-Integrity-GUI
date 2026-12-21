@@ -149,13 +149,11 @@ public class ScanSummaryService {
                     throw new ChecksumSearchException("Checksum search failed: The checksum or search options are invalid.");
             case 401 ->
                     throw PWSSbaseException.withLoginRedirect(new ChecksumSearchException("Checksum search failed: User not authorized to perform this action."));
-            // The endpoint answers "no match" with an empty 404. A 404 with an error body
-            // means the endpoint itself is missing (an older backend): that must not read as "no match".
             case 404 -> {
                 if (response.body() == null || response.body().isBlank()) {
                     yield List.of();
                 }
-                throw new ChecksumSearchException("Checksum search failed: The backend does not support checksum search. Update the File-Integrity Scanner backend.");
+                throw new ChecksumSearchException("Checksum search failed: No elements found");
             }
             case 500 ->
                     throw new ChecksumSearchException("Checksum search failed: An error occurred on the server while attempting to search for files.");
