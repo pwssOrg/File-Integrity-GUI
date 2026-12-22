@@ -36,6 +36,13 @@ The Swing-based frontend is a **desktop companion application** that allows user
   <img width="1586" height="793" alt="fileSearch" src="https://github.com/pwssOrg/File-Integrity-GUI/blob/master/.github/assets/images/fileSearch.png" />
 
 
+- **Search by Checksum:**  
+    Paste a checksum on the **Checksum** page to find every scanned file with that content, whatever its name.
+    Use it to spot duplicate files, or to check your system against a known malicious hash (for example after a
+    newly discovered zero-day). Pick **Search specific hash** (SHA-256, SHA-3 or BLAKE2b, fast) when you know the
+    algorithm, or **Search all hashes** (slower) when you don't. A prefix such as `sha3:` selects the algorithm for you.
+
+
 - **Hash Algorithm Visualization:**  
     Supports displaying results for SHA-256, SHA-3 (256-bit), and BLAKE2b (512-bit).
   <img width="1586" height="793" alt="scan_results" src="https://github.com/pwssOrg/File-Integrity-GUI/blob/master/.github/assets/images/scan_results.png" />

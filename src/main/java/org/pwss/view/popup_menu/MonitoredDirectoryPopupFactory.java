@@ -21,12 +21,13 @@ import org.pwss.model.table.MonitoredDirectoryTableModel;
 import org.pwss.util.StringConstants;
 import org.pwss.util.StringUtil;
 import org.pwss.view.popup_menu.listener.MonitoredDirectoryPopupListener;
+import org.pwss.view.theme.AppIcons;
 
 /**
  * Factory class to create a context menu (popup menu) for monitored directories
  * in a JTable.
- * The menu provides options to scan the directory, reset its baseline, and edit
- * its details.
+ * The menu provides options to scan the directory, reset its baseline, edit
+ * its details and export the results of its scans.
  */
 public class MonitoredDirectoryPopupFactory {
     private final MonitoredDirectoryPopupListener listener;
@@ -69,6 +70,9 @@ public class MonitoredDirectoryPopupFactory {
         // Restore note
         JMenuItem restoreNoteItem = getRestoreNoteItem(dir);
 
+        // Export scan results
+        JMenuItem exportScanItem = getExportScanItem(dir);
+
         // Assemble menu
         if (dir.isActive()) {
             menu.add(scanItem);
@@ -79,6 +83,8 @@ public class MonitoredDirectoryPopupFactory {
         menu.add(showNoteItem);
         menu.add(updateNoteItem);
         menu.add(restoreNoteItem);
+        menu.addSeparator();
+        menu.add(exportScanItem);
         menu.addSeparator();
         menu.add(resetBaselineItem);
 
@@ -264,6 +270,25 @@ public class MonitoredDirectoryPopupFactory {
         });
 
         return restoreNoteItem;
+    }
+
+    /**
+     * Creates a menu item that opens the export dialog for the directory's
+     * scans. Without a baseline the directory has no scans, so the item is then
+     * disabled and says why in its tooltip.
+     *
+     * @param dir the monitored directory for which to create the menu item
+     * @return the JMenuItem for exporting scan results
+     */
+    private JMenuItem getExportScanItem(MonitoredDirectory dir) {
+        JMenuItem exportItem = new JMenuItem(StringConstants.MON_DIR_POPUP_EXPORT_SCAN,
+                AppIcons.of(AppIcons.Glyph.FILE));
+        exportItem.setEnabled(dir.baselineEstablished());
+        if (!dir.baselineEstablished()) {
+            exportItem.setToolTipText(StringConstants.MON_DIR_POPUP_EXPORT_SCAN_NO_BASELINE);
+        }
+        exportItem.addActionListener(e -> listener.onExportScanResults(dir));
+        return exportItem;
     }
 
     /**

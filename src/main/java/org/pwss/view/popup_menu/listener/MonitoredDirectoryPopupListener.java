@@ -53,6 +53,14 @@ public interface MonitoredDirectoryPopupListener {
     void onRestoreNote(MonitoredDirectory dir, RestoreNoteType restoreType);
 
     /**
+     * Triggered when the user wants to export the results of one of the
+     * directory's scans to a file.
+     *
+     * @param dir The monitored directory whose scans can be exported.
+     */
+    void onExportScanResults(MonitoredDirectory dir);
+
+    /**
      * Displays a success message to the user.
      *
      * @param message The success message to be displayed.

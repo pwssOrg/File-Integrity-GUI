@@ -1,6 +1,6 @@
 package org.pwss.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 
 import java.awt.Component;
 import java.awt.event.ItemEvent;
@@ -37,8 +37,11 @@ import org.pwss.exception.scan.ScanStatusException;
 import org.pwss.exception.scan.StartFullScanException;
 import org.pwss.exception.scan.StartScanByIdException;
 import org.pwss.exception.scan.StopScanException;
+import org.pwss.exception.scan_summary.ChecksumSearchException;
 import org.pwss.exception.scan_summary.FileSearchException;
 import org.pwss.exception.scan_summary.GetSummaryForFileException;
+import org.pwss.model.checksum.ChecksumSearchMode;
+import org.pwss.model.checksum.HashAlgorithm;
 import org.pwss.model.entity.Diff;
 import org.pwss.model.entity.File;
 import org.pwss.model.entity.MonitoredDirectory;
@@ -64,8 +67,10 @@ import org.pwss.service.NoteService;
 import org.pwss.service.ScanService;
 import org.pwss.service.ScanSummaryService;
 import org.pwss.util.AppTheme;
+import org.pwss.util.ChecksumUtil;
 import org.pwss.util.ConversionUtil;
 import org.pwss.util.ErrorUtil;
+import org.pwss.util.HashDiffDisplay;
 import org.pwss.util.LiveFeedParser;
 import org.pwss.util.LiveFeedUtil;
 import org.pwss.util.MonitoredDirectoryUtil;
@@ -73,8 +78,10 @@ import org.pwss.util.MonitoredDirectoryUtil.DirNotificationStatus;
 import org.pwss.util.OSUtil;
 import org.pwss.util.ScanUtil;
 import org.pwss.util.StringConstants;
+import org.pwss.view.component.ScanSummaryView;
 import org.pwss.view.popup_menu.MonitoredDirectoryPopupFactory;
 import org.pwss.view.popup_menu.listener.MonitoredDirectoryPopupListenerImpl;
+import org.pwss.view.screen.ExportScanScreen;
 import org.pwss.view.screen.HomeScreen;
 import org.pwss.view.screen.NewDirectoryScreen;
 import org.pwss.view.theme.AppIcons;
@@ -133,6 +140,11 @@ public final class HomeController extends BaseController<HomeScreen> {
     private NewDirectoryController newDirectoryController;
 
     /**
+     * Controller of the "export scan results" dialog, created on first use.
+     */
+    private ExportScanController exportScanController;
+
+    /**
      * List of all monitored directories.
      */
     private List<MonitoredDirectory> allMonitoredDirectories;
@@ -161,6 +173,21 @@ public final class HomeController extends BaseController<HomeScreen> {
      * List of scan summaries for specific files.
      */
     private List<ScanSummary> fileSummaries;
+
+    /**
+     * List of files resulting from checksum search operations.
+     */
+    private List<File> checksumFileResults;
+
+    /**
+     * List of scan summaries for the file selected on the checksum tab.
+     */
+    private List<ScanSummary> checksumFileSummaries;
+
+    /**
+     * Flag indicating whether a checksum search is waiting for the backend.
+     */
+    private boolean checksumSearchRunning;
 
     /**
      * List of files that have been quarantined.
@@ -239,6 +266,23 @@ public final class HomeController extends BaseController<HomeScreen> {
                 break;
             }
         }
+        // Set up the hash diff display picker
+        screen.getHashDiffDisplayPicker().removeAllItems();
+        for (HashDiffDisplay option : HashDiffDisplay.values()) {
+            screen.getHashDiffDisplayPicker().addItem(option);
+        }
+        screen.getHashDiffDisplayPicker().setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value,
+                    int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof HashDiffDisplay option) {
+                    setText(option.getDisplayName());
+                }
+                return this;
+            }
+        });
+        screen.getHashDiffDisplayPicker().setSelectedItem(AppConfig.getHashDiffDisplay());
         // Setup splash screen checkbox
         screen.getShowSplashScreenCheckBox().addActionListener(e -> {
             if (showSplashScreenSetting != screen.getShowSplashScreenCheckBox().isSelected()) {
@@ -308,7 +352,7 @@ public final class HomeController extends BaseController<HomeScreen> {
                 startPollingScanLiveFeed(false, Collections.emptyList());
             }
         } catch (MonitoredDirectoryGetAllException | ExecutionException | InterruptedException |
-                 JsonProcessingException | GetAllMostRecentScansException | ScanStatusException | GetDiffCountException e) {
+                 JacksonException | GetAllMostRecentScansException | ScanStatusException | GetDiffCountException e) {
             log.error("Error getting data: {}", e.getMessage());
             if (!isHandledByLoginRedirect(e)) {
                 SwingUtilities.invokeLater(() -> screen.showError("Error getting data"));
@@ -329,7 +373,7 @@ public final class HomeController extends BaseController<HomeScreen> {
     private List<Diff> safeGetDiffs(long scanId) {
         try {
             return scanService.getDiffs(scanId, (Integer.MAX_VALUE -1), null, false);
-        } catch (GetScanDiffsException | ExecutionException | InterruptedException | JsonProcessingException e) {
+        } catch (GetScanDiffsException | ExecutionException | InterruptedException | JacksonException e) {
             return List.of();
         }
     }
@@ -351,6 +395,19 @@ public final class HomeController extends BaseController<HomeScreen> {
         if (newDirectoryController.showDialog(screen.getRootPanel())) {
             fetchDataAndRefreshView();
         }
+    }
+
+    /**
+     * Opens the "export scan results" dialog for a monitored directory over the
+     * home window.
+     *
+     * @param directory the directory whose scans can be exported
+     */
+    public void openExportDialog(MonitoredDirectory directory) {
+        if (exportScanController == null) {
+            exportScanController = new ExportScanController(new ExportScanScreen());
+        }
+        exportScanController.showDialog(screen.getRootPanel(), directory);
     }
 
     @Override
@@ -423,6 +480,32 @@ public final class HomeController extends BaseController<HomeScreen> {
         screen.getSearchContainingCheckBox().addActionListener(e -> searchForFiles());
         screen.getSearchContainingCheckBox().setSelected(true);
         screen.getDescendingCheckBox().addActionListener(e -> searchForFiles());
+        // Checksum search: Enter in the field or a change of search option runs the search
+        screen.getChecksumSearchField().addActionListener(e -> searchByChecksum());
+        screen.getSearchAllHashesRadioButton().addActionListener(e -> searchByChecksum());
+        screen.getHashAlgorithmRadioButtons().values()
+                .forEach(button -> button.addActionListener(e -> searchByChecksum()));
+        // SHA-256 is the fast default, as in the backend
+        screen.selectHashAlgorithm(HashAlgorithm.SHA256);
+        screen.getChecksumFilesTable().getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && screen.getChecksumFilesTable().getSelectedRow() != -1) {
+                int viewRow = screen.getChecksumFilesTable().getSelectedRow();
+                int modelRow = screen.getChecksumFilesTable().convertRowIndexToModel(viewRow);
+
+                FileTableModel model = (FileTableModel) screen.getChecksumFilesTable().getModel();
+                Optional<File> file = model.getFileAt(modelRow);
+
+                file.ifPresent(this::getChecksumSummaryForFile);
+            }
+        });
+        screen.getChecksumFileScanSummaryTable().getSelectionModel().addListSelectionListener(e -> {
+            int selectedRow = screen.getChecksumFileScanSummaryTable().getSelectedRow();
+            if (checksumFileSummaries != null && selectedRow >= 0 && selectedRow < checksumFileSummaries.size()) {
+                screen.getChecksumScanSummaryDetails().show(checksumFileSummaries.get(selectedRow));
+            } else {
+                screen.getChecksumScanSummaryDetails().clear();
+            }
+        });
         screen.getFilesTable().getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && screen.getFilesTable().getSelectedRow() != -1) {
                 int viewRow = screen.getFilesTable().getSelectedRow();
@@ -454,6 +537,19 @@ public final class HomeController extends BaseController<HomeScreen> {
                         log.error("Failed to change theme to {}", selectedTheme.getDisplayName());
                     }
                 }
+            }
+        });
+        // Hash diff display: a display preference only. It applies at once to the
+        // diff details and is saved for the next session.
+        screen.getHashDiffDisplayPicker().addItemListener(e -> {
+            if (e.getStateChange() == ItemEvent.SELECTED && e.getItem() instanceof HashDiffDisplay selected
+                    && selected != AppConfig.getHashDiffDisplay()) {
+                if (AppConfig.setHashDiffDisplay(selected)) {
+                    log.debug("Hash diff display changed to {}.", selected.getDisplayName());
+                } else {
+                    log.error("Failed to save hash diff display {} in app config.", selected.getDisplayName());
+                }
+                ScanSummaryView.refreshHashDiffDisplay();
             }
         });
         screen.getRestartButton().addActionListener(e -> {
@@ -534,6 +630,12 @@ public final class HomeController extends BaseController<HomeScreen> {
         // File search views
         screen.getSearchResultCount()
                 .setText(StringConstants.FILE_SEARCH_RESULTS_PREFIX + (fileResults != null ? fileResults.size() : 0));
+
+        // Checksum search views
+        screen.getChecksumResultCount().setText(checksumSearchRunning
+                ? StringConstants.CHECKSUM_SEARCH_RUNNING
+                : StringConstants.FILE_SEARCH_RESULTS_PREFIX
+                        + (checksumFileResults != null ? checksumFileResults.size() : 0));
 
         ScanTableModel mostRecentScansListModel = new ScanTableModel(recentScans != null ? recentScans : List.of());
         screen.getRecentScanTable().setModel(mostRecentScansListModel);
@@ -620,6 +722,16 @@ public final class HomeController extends BaseController<HomeScreen> {
                 fileSummaries != null ? fileSummaries : List.of());
         screen.getFileScanSummaryTable().setModel(fileSummaryTableModel);
         screen.getFileScanSummaryTable().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+        FileTableModel checksumFileTableModel = new FileTableModel(
+                checksumFileResults != null ? checksumFileResults : List.of());
+        screen.getChecksumFilesTable().setModel(checksumFileTableModel);
+        screen.getChecksumFilesTable().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+        ScanSummaryTableModel checksumFileSummaryTableModel = new ScanSummaryTableModel(
+                checksumFileSummaries != null ? checksumFileSummaries : List.of());
+        screen.getChecksumFileScanSummaryTable().setModel(checksumFileSummaryTableModel);
+        screen.getChecksumFileScanSummaryTable().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
         QuarantineTableModel quarantineTableModel = new QuarantineTableModel(quarantinedFiles);
         screen.getQuarantineTable().setModel(quarantineTableModel);
@@ -743,7 +855,7 @@ public final class HomeController extends BaseController<HomeScreen> {
                 }
             });
         } catch (ExecutionException | InterruptedException | StartFullScanException | StartScanByIdException
-                | JsonProcessingException e) {
+                | JacksonException e) {
             log.debug(StringConstants.SCAN_START_ERROR, e);
             log.error(StringConstants.SCAN_START_ERROR + " {}", e.getMessage());
             if (!isHandledByLoginRedirect(e)) {
@@ -799,7 +911,7 @@ public final class HomeController extends BaseController<HomeScreen> {
                             message = StringConstants.SCAN_COMPLETED_NO_DIFFS;
                         }
                     } catch (GetMostRecentScansException | ExecutionException | InterruptedException
-                            | JsonProcessingException e) {
+                            | JacksonException e) {
                         log.error(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e.getMessage());
                         log.debug(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e);
                         if (!isHandledByLoginRedirect(e)) {
@@ -826,7 +938,7 @@ public final class HomeController extends BaseController<HomeScreen> {
                         context.put("scanId", latestScan.id());
                         NavigationEvents.navigateTo(Screen.SCAN_SUMMARY, context);
                     } catch (GetMostRecentScansException | ExecutionException | InterruptedException
-                            | JsonProcessingException e) {
+                            | JacksonException e) {
                         log.error(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e.getMessage());
                         log.debug(StringConstants.SCAN_SHOW_RESULTS_ERROR_PREFIX, e);
                         if (!isHandledByLoginRedirect(e)) {
@@ -837,10 +949,10 @@ public final class HomeController extends BaseController<HomeScreen> {
                     if (totalDiffCount.get() > 0) {
                         // If full scan, and we have diffs, navigate to the diffs tab to show all
                         // differences.
-                        screen.getTabbedPane().setSelectedIndex(3);
+                        screen.showRecentDiffsPage();
                     } else {
                         // If no diffs, navigate to the recent scans tab to show the most recent scan.
-                        screen.getTabbedPane().setSelectedIndex(0);
+                        screen.showHomePage();
                     }
                 }
             }
@@ -893,7 +1005,7 @@ public final class HomeController extends BaseController<HomeScreen> {
             SwingWorker<PollResult, Void> worker = new SwingWorker<>() {
                 @Override
                 protected PollResult doInBackground()
-                        throws LiveFeedException, ExecutionException, InterruptedException, JsonProcessingException {
+                        throws LiveFeedException, ExecutionException, InterruptedException, JacksonException {
                     LiveFeedResponse liveFeed = scanService.getLiveFeed();
                     List<ScanLogEntry> entries = liveFeedParser.parse(liveFeed.livefeed(), LocalTime.now());
                     int warnings = LiveFeedUtil.countWarnings(liveFeed.livefeed());
@@ -970,11 +1082,107 @@ public final class HomeController extends BaseController<HomeScreen> {
             String searchQuery = searchContainingInput ? "%" + query + "%" : query;
             fileResults = scanSummaryService.searchFiles(searchQuery, !descendingOrder);
             refreshView();
-        } catch (FileSearchException | ExecutionException | InterruptedException | JsonProcessingException e) {
+        } catch (FileSearchException | ExecutionException | InterruptedException | JacksonException e) {
             log.error("Error when searching for files: {}", e.getMessage());
             log.debug("Debug File Search Exception", e);
             if (!isHandledByLoginRedirect(e)) {
                 SwingUtilities.invokeLater(() -> screen.showError(e.getMessage()));
+            }
+        }
+    }
+
+    /**
+     * Searches for files by checksum and updates the view with the results.
+     * <p>
+     * The results of the previous search are cleared first, so they can never be
+     * read as matches for the new checksum. The checksum is then checked and
+     * normalized, so that a mistake gets a clear message. In single hash mode the
+     * algorithm follows the checksum's prefix or length (see
+     * {@link ChecksumUtil#resolveAlgorithm}) and its radio button is selected, so
+     * a checksum is never compared with hashes it cannot equal.
+     * <p>
+     * The request runs in the background so the window stays responsive while
+     * the backend searches; the search options are disabled until it is done.
+     */
+    private void searchByChecksum() {
+        String input = screen.getChecksumSearchField().getText().trim();
+        if (input.isEmpty() || checksumSearchRunning) {
+            return;
+        }
+
+        checksumFileResults = null;
+        checksumFileSummaries = null;
+        screen.getChecksumScanSummaryDetails().clear();
+        refreshView();
+
+        final ChecksumUtil.ParsedChecksum checksum;
+        final ChecksumSearchMode searchMode;
+        final HashAlgorithm algorithm;
+        try {
+            checksum = ChecksumUtil.parse(input);
+            if (screen.getSearchAllHashesRadioButton().isSelected()) {
+                searchMode = ChecksumSearchMode.ALL_HASHES;
+                ChecksumUtil.requireKnownLength(checksum);
+                algorithm = null;
+            } else {
+                searchMode = ChecksumSearchMode.SINGLE_HASH;
+                algorithm = ChecksumUtil.resolveAlgorithm(checksum, screen.getSelectedHashAlgorithm());
+                screen.selectHashAlgorithm(algorithm);
+            }
+        } catch (IllegalArgumentException e) {
+            screen.showError(e.getMessage());
+            return;
+        }
+
+        checksumSearchRunning = true;
+        screen.setChecksumSearchEnabled(false);
+        screen.getChecksumResultCount().setText(StringConstants.CHECKSUM_SEARCH_RUNNING);
+
+        new SwingWorker<List<File>, Void>() {
+            @Override
+            protected List<File> doInBackground() throws ChecksumSearchException, ExecutionException,
+                    InterruptedException {
+                return scanSummaryService.searchFilesByChecksum(checksum.hash(), searchMode, algorithm);
+            }
+
+            @Override
+            protected void done() {
+                checksumSearchRunning = false;
+                screen.setChecksumSearchEnabled(true);
+                try {
+                    checksumFileResults = get();
+                    refreshView();
+                } catch (ExecutionException | InterruptedException e) {
+                    Throwable cause = e instanceof ExecutionException && e.getCause() != null ? e.getCause() : e;
+                    refreshView();
+                    log.error("Error when searching for files by checksum: {}", cause.getMessage());
+                    log.debug("Debug Checksum Search Exception", cause);
+                    if (e instanceof InterruptedException) {
+                        Thread.currentThread().interrupt();
+                    }
+                    if (!isHandledByLoginRedirect(cause)) {
+                        screen.showError(cause.getMessage());
+                    }
+                }
+            }
+        }.execute();
+    }
+
+    /**
+     * Retrieves scan summaries for a file found by a checksum search and updates
+     * the view.
+     *
+     * @param file the file for which to retrieve scan summaries
+     */
+    private void getChecksumSummaryForFile(File file) {
+        try {
+            checksumFileSummaries = scanSummaryService.getSummaryForFile(file.id());
+            refreshView();
+        } catch (GetSummaryForFileException | ExecutionException | InterruptedException | JacksonException e) {
+            log.error("Error when getting summaries for a file: {}", e.getMessage());
+            log.debug("Debug Getting Summaries for a file Exception", e);
+            if (!isHandledByLoginRedirect(e)) {
+                SwingUtilities.invokeLater(() -> screen.showError("Error getting summaries for a file"));
             }
         }
     }
@@ -990,7 +1198,7 @@ public final class HomeController extends BaseController<HomeScreen> {
         try {
             fileSummaries = scanSummaryService.getSummaryForFile(file.id());
             refreshView();
-        } catch (GetSummaryForFileException | ExecutionException | InterruptedException | JsonProcessingException e) {
+        } catch (GetSummaryForFileException | ExecutionException | InterruptedException | JacksonException e) {
             log.error("Error when getting summaries for a file: {}", e.getMessage());
             log.debug("Debug Getting Summaries for a file Exception", e);
             if (!isHandledByLoginRedirect(e)) {

@@ -1,5 +1,7 @@
 package org.pwss.app_settings;
 
+import org.pwss.util.HashDiffDisplay;
+
 /**
  * The AppConfig class provides access to the application configuration
  * settings.
@@ -35,6 +37,14 @@ public final class AppConfig {
     public final static long MAX_HASH_EXTRACTION_FILE_SIZE;
 
     /**
+     * Which hash algorithm differences are shown for a failed integrity check.
+     * Loaded from the configuration file when the class is initialized; unlike
+     * the other settings it can change while the application runs, because it
+     * only affects how diffs are displayed.
+     */
+    private static volatile HashDiffDisplay hashDiffDisplay;
+
+    /**
      * ConfigLoader instance used to load and manage configuration values.
      */
     private static ConfigLoader configLoader = new ConfigLoader();
@@ -48,6 +58,7 @@ public final class AppConfig {
         APP_THEME = configLoader.getAppTheme();
         LICENSE_KEY = configLoader.getLicenseKey();
         MAX_HASH_EXTRACTION_FILE_SIZE = configLoader.getHashExtractionMaxFileSizeValue();
+        hashDiffDisplay = configLoader.getHashDiffDisplay();
     }
 
     /**
@@ -97,6 +108,31 @@ public final class AppConfig {
      */
     public static final boolean setMaxHashExtractionFileSize(long maxFileSize) {
         return configLoader.setMaxHashExtractionFileSize(String.valueOf(maxFileSize));
+    }
+
+    /**
+     * Gets the current hash diff display preference. This is a display setting
+     * only: it has no effect on hash calculation or integrity validation.
+     *
+     * @return the current hash diff display option, never null
+     */
+    public static HashDiffDisplay getHashDiffDisplay() {
+        HashDiffDisplay current = hashDiffDisplay;
+        return current != null ? current : HashDiffDisplay.DEFAULT;
+    }
+
+    /**
+     * Sets the hash diff display preference. It takes effect immediately and is
+     * saved to the configuration file so it is kept between sessions.
+     *
+     * @param display The option to use; null resets to the default
+     * @return true if the value was saved to the configuration file, otherwise
+     *         false (the value is still used for the current session)
+     */
+    public static boolean setHashDiffDisplay(HashDiffDisplay display) {
+        HashDiffDisplay value = display != null ? display : HashDiffDisplay.DEFAULT;
+        hashDiffDisplay = value;
+        return configLoader.setHashDiffDisplay(value.getConfigValue());
     }
 
 }
